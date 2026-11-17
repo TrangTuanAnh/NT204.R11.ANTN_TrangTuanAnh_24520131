@@ -19,6 +19,10 @@ flowchart LR
     detection --> out3[("Detection Event: output/detections.jsonl")]
 ```
 
+Hình dưới ghi thêm kiểu dữ liệu đi qua từng bước và nơi nạp rule; bảng giải thích từng bước nằm ở [mục 5](#đường-đi-của-một-gói-tin).
+
+![Luồng dữ liệu của hệ thống IDS: nguồn vào, các bước xử lý, kho rule và các file kết quả](images/README/he-thong.svg)
+
 | Bài tập | Nội dung | Module | Kiểm thử |
 | --- | --- | --- | --- |
 | 1 | Packet Capture & Parser | [capture](src/capture/README.md), [parser](src/parser/README.md), [output](src/output/README.md) | 12 ca bắt buộc trong [TEST/BT1](TEST/BT1/README.md); bắt gói thật trên Wi-Fi trong [TEST/extra](TEST/extra/README.md) |
@@ -369,6 +373,7 @@ TEST/
   extra/                    Kiểm thử mở rộng: bắt gói thật, bộ rule Snort, traffic lớn, kiểm thử từng module
   support/                  Mã dùng chung của các bài kiểm thử
 requirements.txt            Thư viện cần cài
+images/                     Hình minh họa dùng trong README
 data/                       Nơi đặt PCAP đầu vào của người dùng
 output/                     Nơi lưu kết quả chạy
 ```
