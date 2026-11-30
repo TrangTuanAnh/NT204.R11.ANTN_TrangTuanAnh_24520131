@@ -1,0 +1,32 @@
+IDS SECURITY REPORT
+Period: all stored alerts, 2026-11-15 08:00:00 -> 2026-11-15 08:02:10 (+00:00)
+Total alerts: 3 | Critical: 3 | High: 0 | Medium: 0 | Low: 0
+Total events: 5 | Partial alerts: 0
+Top SID: 100001 (3) | Top source: 10.0.0.5 (3) | Top destination: 192.168.1.20 (3)
+
+Severity                    Alerts  Events
+  CRITICAL                       3       5
+  HIGH                           0       0
+  MEDIUM                         0       0
+  LOW                            0       0
+
+Top 5 SID                   Alerts  Events
+  100001                         3       5  Directory traversal detected
+
+Top 5 classtype             Alerts  Events
+  web-application-attack         3       5
+
+Top 5 source IP             Alerts  Events
+  10.0.0.5                       3       5
+
+Top 5 destination IP        Alerts  Events
+  192.168.1.20                   3       5
+
+Protocol                    Alerts  Events
+  TCP                            3       5
+
+Application protocol        Alerts  Events
+  HTTP                           3       5
+
+Alerts per hour             Alerts  Events
+  2026-11-15 08:00               3       5

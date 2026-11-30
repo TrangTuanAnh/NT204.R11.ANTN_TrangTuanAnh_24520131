@@ -1,0 +1,25 @@
+{
+  "case": "tc08_outside_window",
+  "requirement": "Tạo alert/nhóm mới.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 3,
+    "alert_ids": [
+      "A000001",
+      "A000002",
+      "A000003"
+    ],
+    "alerts.0.count": 2,
+    "alerts.0.first_seen": 1794729600.0,
+    "alerts.0.last_seen": 1794729630.0,
+    "alerts.1.count": 2,
+    "alerts.1.first_seen": 1794729661.0,
+    "alerts.1.last_seen": 1794729700.0,
+    "alerts.2.count": 1,
+    "alerts.2.first_seen": 1794729730.0,
+    "alerts.2.last_seen": 1794729730.0,
+    "summary.created": 3,
+    "summary.aggregated": 2
+  },
+  "report_text_lines": []
+}
