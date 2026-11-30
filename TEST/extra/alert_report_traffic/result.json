@@ -1,0 +1,294 @@
+{
+  "traffic": "mixed_traffic/scan_and_attack",
+  "matches": 444,
+  "alerts": 236,
+  "passed": true,
+  "checks": [
+    {
+      "check": "số lần khớp đưa vào Alert",
+      "passed": true,
+      "expected": 444,
+      "actual": 444
+    },
+    {
+      "check": "số cảnh báo tạo mới",
+      "passed": true,
+      "expected": 236,
+      "actual": 236
+    },
+    {
+      "check": "số lần khớp được gom",
+      "passed": true,
+      "expected": 208,
+      "actual": 208
+    },
+    {
+      "check": "số lần khớp bị lọc",
+      "passed": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "check": "không event nào bị từ chối",
+      "passed": true,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "check": "từng cảnh báo (khóa, mức, count, thời gian)",
+      "passed": true,
+      "expected": "(danh sách dài)",
+      "actual": "(danh sách dài)"
+    },
+    {
+      "check": "alert_id không trùng",
+      "passed": true,
+      "expected": 236,
+      "actual": 236
+    },
+    {
+      "check": "tổng số cảnh báo và event trong báo cáo",
+      "passed": true,
+      "expected": [
+        236,
+        444
+      ],
+      "actual": [
+        236,
+        444
+      ]
+    },
+    {
+      "check": "phân bố severity",
+      "passed": true,
+      "expected": {
+        "LOW": [
+          216,
+          318
+        ],
+        "MEDIUM": [
+          0,
+          0
+        ],
+        "HIGH": [
+          2,
+          101
+        ],
+        "CRITICAL": [
+          18,
+          25
+        ]
+      },
+      "actual": {
+        "LOW": [
+          216,
+          318
+        ],
+        "MEDIUM": [
+          0,
+          0
+        ],
+        "HIGH": [
+          2,
+          101
+        ],
+        "CRITICAL": [
+          18,
+          25
+        ]
+      }
+    },
+    {
+      "check": "top_sids",
+      "passed": true,
+      "expected": [
+        [
+          3100002,
+          210,
+          268
+        ],
+        [
+          3000002,
+          10,
+          11
+        ],
+        [
+          3000001,
+          8,
+          14
+        ],
+        [
+          3100003,
+          6,
+          50
+        ],
+        [
+          3100001,
+          2,
+          101
+        ]
+      ],
+      "actual": [
+        [
+          3100002,
+          210,
+          268
+        ],
+        [
+          3000002,
+          10,
+          11
+        ],
+        [
+          3000001,
+          8,
+          14
+        ],
+        [
+          3100003,
+          6,
+          50
+        ],
+        [
+          3100001,
+          2,
+          101
+        ]
+      ]
+    },
+    {
+      "check": "top_source_ips",
+      "passed": true,
+      "expected": [
+        [
+          "203.0.113.50",
+          30,
+          50
+        ],
+        [
+          "203.0.113.99",
+          12,
+          100
+        ],
+        [
+          "10.2.0.14",
+          3,
+          3
+        ],
+        [
+          "10.2.0.20",
+          3,
+          3
+        ],
+        [
+          "203.0.113.66",
+          2,
+          101
+        ]
+      ],
+      "actual": [
+        [
+          "203.0.113.50",
+          30,
+          50
+        ],
+        [
+          "203.0.113.99",
+          12,
+          100
+        ],
+        [
+          "10.2.0.14",
+          3,
+          3
+        ],
+        [
+          "10.2.0.20",
+          3,
+          3
+        ],
+        [
+          "203.0.113.66",
+          2,
+          101
+        ]
+      ]
+    },
+    {
+      "check": "top_destination_ips",
+      "passed": true,
+      "expected": [
+        [
+          "192.0.2.80",
+          236,
+          444
+        ]
+      ],
+      "actual": [
+        [
+          "192.0.2.80",
+          236,
+          444
+        ]
+      ]
+    },
+    {
+      "check": "cảnh báo theo phút",
+      "passed": true,
+      "expected": [
+        [
+          "2023-11-14T22:13+00:00",
+          11,
+          12
+        ],
+        [
+          "2023-11-14T22:14+00:00",
+          24,
+          128
+        ],
+        [
+          "2023-11-14T22:15+00:00",
+          167,
+          191
+        ],
+        [
+          "2023-11-14T22:16+00:00",
+          27,
+          106
+        ],
+        [
+          "2023-11-14T22:17+00:00",
+          7,
+          7
+        ]
+      ],
+      "actual": [
+        [
+          "2023-11-14T22:13+00:00",
+          11,
+          12
+        ],
+        [
+          "2023-11-14T22:14+00:00",
+          24,
+          128
+        ],
+        [
+          "2023-11-14T22:15+00:00",
+          167,
+          191
+        ],
+        [
+          "2023-11-14T22:16+00:00",
+          27,
+          106
+        ],
+        [
+          "2023-11-14T22:17+00:00",
+          7,
+          7
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+IDS SECURITY REPORT
+Period: all stored alerts, 2023-11-14 22:13:25 -> 2023-11-14 22:17:42 (+00:00)
+Total alerts: 236 | Critical: 18 | High: 2 | Medium: 0 | Low: 216
+Total events: 444 | Partial alerts: 0
+Top SID: 3100002 (210) | Top source: 203.0.113.50 (30) | Top destination: 192.0.2.80 (236)
+
+Severity                    Alerts  Events
+  CRITICAL                      18      25
+  HIGH                           2     101
+  MEDIUM                         0       0
+  LOW                          216     318
+
+Top 5 SID                   Alerts  Events
+  3100002                      210     268  SYN to web server
+  3000002                       10      11  SQL injection attempt
+  3000001                        8      14  Directory traversal
+  3100003                        6      50  Login attempt
+  3100001                        2     101  SYN probe on service ports
+
+Top 5 classtype             Alerts  Events
+  unknown                      216     318
+  web-application-attack        18      25
+  attempted-recon                2     101
+
+Top 5 source IP             Alerts  Events
+  203.0.113.50                  30      50
+  203.0.113.99                  12     100
+  10.2.0.14                      3       3
+  10.2.0.20                      3       3
+  203.0.113.66                   2     101
+
+Top 5 destination IP        Alerts  Events
+  192.0.2.80                   236     444
+
+Protocol                    Alerts  Events
+  TCP                          236     444
+
+Application protocol        Alerts  Events
+  unknown                      212     369
+  HTTP                          24      75
+
+Alerts per minute           Alerts  Events
+  2023-11-14 22:13              11      12
+  2023-11-14 22:14              24     128
+  2023-11-14 22:15             167     191
+  2023-11-14 22:16              27     106
+  2023-11-14 22:17               7       7

@@ -1,0 +1,171 @@
+{
+  "title": "IDS SECURITY REPORT",
+  "period": {
+    "from": null,
+    "to": null,
+    "first_alert": "2023-11-14T22:13:25.513000+00:00",
+    "last_alert": "2023-11-14T22:17:42.842000+00:00",
+    "timezone": "+00:00"
+  },
+  "overview": {
+    "total_alerts": 236,
+    "total_events": 444,
+    "partial_alerts": 0
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 18,
+      "events": 25
+    },
+    "HIGH": {
+      "alerts": 2,
+      "events": 101
+    },
+    "MEDIUM": {
+      "alerts": 0,
+      "events": 0
+    },
+    "LOW": {
+      "alerts": 216,
+      "events": 318
+    }
+  },
+  "top_n": 5,
+  "top_sids": [
+    {
+      "sid": 3100002,
+      "alerts": 210,
+      "events": 268,
+      "msg": "SYN to web server",
+      "classtype": null
+    },
+    {
+      "sid": 3000002,
+      "alerts": 10,
+      "events": 11,
+      "msg": "SQL injection attempt",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 3000001,
+      "alerts": 8,
+      "events": 14,
+      "msg": "Directory traversal",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 3100003,
+      "alerts": 6,
+      "events": 50,
+      "msg": "Login attempt",
+      "classtype": null
+    },
+    {
+      "sid": 3100001,
+      "alerts": 2,
+      "events": 101,
+      "msg": "SYN probe on service ports",
+      "classtype": "attempted-recon"
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "unknown",
+      "alerts": 216,
+      "events": 318
+    },
+    {
+      "classtype": "web-application-attack",
+      "alerts": 18,
+      "events": 25
+    },
+    {
+      "classtype": "attempted-recon",
+      "alerts": 2,
+      "events": 101
+    }
+  ],
+  "top_source_ips": [
+    {
+      "ip": "203.0.113.50",
+      "alerts": 30,
+      "events": 50
+    },
+    {
+      "ip": "203.0.113.99",
+      "alerts": 12,
+      "events": 100
+    },
+    {
+      "ip": "10.2.0.14",
+      "alerts": 3,
+      "events": 3
+    },
+    {
+      "ip": "10.2.0.20",
+      "alerts": 3,
+      "events": 3
+    },
+    {
+      "ip": "203.0.113.66",
+      "alerts": 2,
+      "events": 101
+    }
+  ],
+  "top_destination_ips": [
+    {
+      "ip": "192.0.2.80",
+      "alerts": 236,
+      "events": 444
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "TCP",
+      "alerts": 236,
+      "events": 444
+    }
+  ],
+  "application_protocols": [
+    {
+      "protocol": "unknown",
+      "alerts": 212,
+      "events": 369
+    },
+    {
+      "protocol": "HTTP",
+      "alerts": 24,
+      "events": 75
+    }
+  ],
+  "timeline": {
+    "bucket": "minute",
+    "buckets": [
+      {
+        "start": "2023-11-14T22:13+00:00",
+        "alerts": 11,
+        "events": 12
+      },
+      {
+        "start": "2023-11-14T22:14+00:00",
+        "alerts": 24,
+        "events": 128
+      },
+      {
+        "start": "2023-11-14T22:15+00:00",
+        "alerts": 167,
+        "events": 191
+      },
+      {
+        "start": "2023-11-14T22:16+00:00",
+        "alerts": 27,
+        "events": 106
+      },
+      {
+        "start": "2023-11-14T22:17+00:00",
+        "alerts": 7,
+        "events": 7
+      }
+    ]
+  }
+}

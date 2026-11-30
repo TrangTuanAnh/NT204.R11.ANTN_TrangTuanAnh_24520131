@@ -1,0 +1,11 @@
+{
+  "storage_type": "sqlite",
+  "received": 444,
+  "created": 236,
+  "aggregated": 208,
+  "filtered": 0,
+  "rejected": 0,
+  "partial": 0,
+  "filtered_by": {},
+  "rejected_events": []
+}

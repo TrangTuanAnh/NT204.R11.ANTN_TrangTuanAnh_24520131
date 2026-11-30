@@ -1,0 +1,6 @@
+{
+  "tcp_idle_timeout": 30,
+  "udp_idle_timeout": 10,
+  "aggregation_window": 10,
+  "report_bucket": "minute"
+}
