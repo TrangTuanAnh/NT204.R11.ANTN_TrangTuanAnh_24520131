@@ -10,5 +10,9 @@ htmlcov/
 !TEST/**/events.jsonl
 !TEST/**/flows.jsonl
 !TEST/**/detections.jsonl
+!TEST/**/alerts.jsonl
+# Kho canh bao SQLite sinh ra khi chay chuong trinh
+*.db
 output/*.log
 output/*.json
+output/*.txt
