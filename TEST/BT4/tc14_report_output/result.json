@@ -1,0 +1,117 @@
+{
+  "case": "tc14_report_output",
+  "requirement": "Sinh được human-readable + JSON và số liệu nhất quán.",
+  "run_at": "2026-11-30T10:34:58+07:00",
+  "python": "3.10.11",
+  "input_sha256": "9c64017a3d542bdc75e3c921087c30b7c2c17b704e3ede0966376d954a428381",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc14_report_output/input.jsonl --config TEST/BT4/tc14_report_output/config.json --alert-store output/tc14_alerts.db --alert-summary output/tc14_summary.json --show-alerts",
+    "python report.py --store output/tc14_alerts.db --config TEST/BT4/tc14_report_output/config.json --from \"2026-11-15 00:00\" --to \"2026-11-16 23:59\""
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 15,
+  "total_checks": 15,
+  "input_lines": 5,
+  "alert_count": 4,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 4,
+      "actual": 4,
+      "passed": true
+    },
+    {
+      "field": "report.title",
+      "expected": "IDS SECURITY REPORT",
+      "actual": "IDS SECURITY REPORT",
+      "passed": true
+    },
+    {
+      "field": "report.period.from",
+      "expected": "2026-11-15T00:00:00.000000+07:00",
+      "actual": "2026-11-15T00:00:00.000000+07:00",
+      "passed": true
+    },
+    {
+      "field": "report.period.to",
+      "expected": "2026-11-16T23:59:59.999999+07:00",
+      "actual": "2026-11-16T23:59:59.999999+07:00",
+      "passed": true
+    },
+    {
+      "field": "report.period.timezone",
+      "expected": "+07:00",
+      "actual": "+07:00",
+      "passed": true
+    },
+    {
+      "field": "report.overview",
+      "expected": {
+        "total_alerts": 3,
+        "total_events": 4,
+        "partial_alerts": 0
+      },
+      "actual": {
+        "total_alerts": 3,
+        "total_events": 4,
+        "partial_alerts": 0
+      },
+      "passed": true
+    },
+    {
+      "field": "report.timeline.buckets.0.start",
+      "expected": "2026-11-15T15:00+07:00",
+      "actual": "2026-11-15T15:00+07:00",
+      "passed": true
+    },
+    {
+      "field": "report.timeline.buckets.2.start",
+      "expected": "2026-11-16T15:00+07:00",
+      "actual": "2026-11-16T15:00+07:00",
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "IDS SECURITY REPORT",
+      "actual": "IDS SECURITY REPORT",
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "Period: 2026-11-15 00:00:00 -> 2026-11-16 23:59:59 (+07:00)",
+      "actual": "Period: 2026-11-15 00:00:00 -> 2026-11-16 23:59:59 (+07:00)",
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "Total alerts: 3 | Critical: 1 | High: 1 | Medium: 1 | Low: 0",
+      "actual": "Total alerts: 3 | Critical: 1 | High: 1 | Medium: 1 | Low: 0",
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "Total events: 4 | Partial alerts: 0",
+      "actual": "Total events: 4 | Partial alerts: 0",
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "Top SID: 1400001 (1) | Top source: 10.0.0.5 (2) | Top destination: 192.168.1.20 (3)",
+      "actual": "Top SID: 1400001 (1) | Top source: 10.0.0.5 (2) | Top destination: 192.168.1.20 (3)",
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}

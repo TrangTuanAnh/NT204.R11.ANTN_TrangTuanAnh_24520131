@@ -1,0 +1,26 @@
+{
+  "case": "tc14_report_output",
+  "requirement": "Sinh được human-readable + JSON và số liệu nhất quán.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 4,
+    "report.title": "IDS SECURITY REPORT",
+    "report.period.from": "2026-11-15T00:00:00.000000+07:00",
+    "report.period.to": "2026-11-16T23:59:59.999999+07:00",
+    "report.period.timezone": "+07:00",
+    "report.overview": {
+      "total_alerts": 3,
+      "total_events": 4,
+      "partial_alerts": 0
+    },
+    "report.timeline.buckets.0.start": "2026-11-15T15:00+07:00",
+    "report.timeline.buckets.2.start": "2026-11-16T15:00+07:00"
+  },
+  "report_text_lines": [
+    "IDS SECURITY REPORT",
+    "Period: 2026-11-15 00:00:00 -> 2026-11-16 23:59:59 (+07:00)",
+    "Total alerts: 3 | Critical: 1 | High: 1 | Medium: 1 | Low: 0",
+    "Total events: 4 | Partial alerts: 0",
+    "Top SID: 1400001 (1) | Top source: 10.0.0.5 (2) | Top destination: 192.168.1.20 (3)"
+  ]
+}

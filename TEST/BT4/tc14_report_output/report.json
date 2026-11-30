@@ -1,0 +1,122 @@
+{
+  "title": "IDS SECURITY REPORT",
+  "period": {
+    "from": "2026-11-15T00:00:00.000000+07:00",
+    "to": "2026-11-16T23:59:59.999999+07:00",
+    "first_alert": "2026-11-15T15:00:00.000000+07:00",
+    "last_alert": "2026-11-16T15:00:00.000000+07:00",
+    "timezone": "+07:00"
+  },
+  "overview": {
+    "total_alerts": 3,
+    "total_events": 4,
+    "partial_alerts": 0
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 1,
+      "events": 2
+    },
+    "HIGH": {
+      "alerts": 1,
+      "events": 1
+    },
+    "MEDIUM": {
+      "alerts": 1,
+      "events": 1
+    },
+    "LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "top_n": 5,
+  "top_sids": [
+    {
+      "sid": 1400001,
+      "alerts": 1,
+      "events": 2,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 1400002,
+      "alerts": 1,
+      "events": 1,
+      "msg": "SQL injection detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 1400003,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Suspicious user agent",
+      "classtype": "misc-activity"
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alerts": 2,
+      "events": 3
+    },
+    {
+      "classtype": "misc-activity",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_source_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alerts": 2,
+      "events": 3
+    },
+    {
+      "ip": "10.0.0.6",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_destination_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alerts": 3,
+      "events": 4
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "TCP",
+      "alerts": 3,
+      "events": 4
+    }
+  ],
+  "application_protocols": [
+    {
+      "protocol": "HTTP",
+      "alerts": 3,
+      "events": 4
+    }
+  ],
+  "timeline": {
+    "bucket": "hour",
+    "buckets": [
+      {
+        "start": "2026-11-15T15:00+07:00",
+        "alerts": 1,
+        "events": 2
+      },
+      {
+        "start": "2026-11-15T16:00+07:00",
+        "alerts": 1,
+        "events": 1
+      },
+      {
+        "start": "2026-11-16T15:00+07:00",
+        "alerts": 1,
+        "events": 1
+      }
+    ]
+  }
+}

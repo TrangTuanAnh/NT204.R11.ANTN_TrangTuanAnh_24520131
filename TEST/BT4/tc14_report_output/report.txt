@@ -1,0 +1,38 @@
+IDS SECURITY REPORT
+Period: 2026-11-15 00:00:00 -> 2026-11-16 23:59:59 (+07:00)
+Total alerts: 3 | Critical: 1 | High: 1 | Medium: 1 | Low: 0
+Total events: 4 | Partial alerts: 0
+Top SID: 1400001 (1) | Top source: 10.0.0.5 (2) | Top destination: 192.168.1.20 (3)
+
+Severity                    Alerts  Events
+  CRITICAL                       1       2
+  HIGH                           1       1
+  MEDIUM                         1       1
+  LOW                            0       0
+
+Top 5 SID                   Alerts  Events
+  1400001                        1       2  Directory traversal detected
+  1400002                        1       1  SQL injection detected
+  1400003                        1       1  Suspicious user agent
+
+Top 5 classtype             Alerts  Events
+  web-application-attack         2       3
+  misc-activity                  1       1
+
+Top 5 source IP             Alerts  Events
+  10.0.0.5                       2       3
+  10.0.0.6                       1       1
+
+Top 5 destination IP        Alerts  Events
+  192.168.1.20                   3       4
+
+Protocol                    Alerts  Events
+  TCP                            3       4
+
+Application protocol        Alerts  Events
+  HTTP                           3       4
+
+Alerts per hour             Alerts  Events
+  2026-11-15 15:00               1       2
+  2026-11-15 16:00               1       1
+  2026-11-16 15:00               1       1
