@@ -1,0 +1,35 @@
+{
+  "case": "tc01_valid_detection",
+  "requirement": "Tạo Alert Object đúng các trường bắt buộc và alert_id duy nhất.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 2,
+    "alert_ids": [
+      "A000001",
+      "A000002"
+    ],
+    "summary.received": 2,
+    "summary.created": 2,
+    "summary.rejected": 0,
+    "alerts.0.status": "valid",
+    "alerts.0.reasons": [],
+    "alerts.0.timestamp": "2026-11-15T08:00:00.000000+00:00",
+    "alerts.0.first_seen": 1794729600.0,
+    "alerts.0.last_seen": 1794729600.0,
+    "alerts.0.count": 1,
+    "alerts.0.severity": "CRITICAL",
+    "alerts.0.severity_source": "priority",
+    "alerts.0.sid": 100001,
+    "alerts.0.msg": "Directory traversal detected",
+    "alerts.0.src_ip": "10.0.0.5",
+    "alerts.0.src_port": 52133,
+    "alerts.0.dst_ip": "192.168.1.20",
+    "alerts.0.dst_port": 80,
+    "alerts.0.protocol": "TCP",
+    "alerts.0.application_protocol": "HTTP",
+    "alerts.0.flow_id": "F-1",
+    "alerts.1.src_ip": "10.0.0.6",
+    "alerts.1.flow_id": "F-2"
+  },
+  "report_text_lines": []
+}
