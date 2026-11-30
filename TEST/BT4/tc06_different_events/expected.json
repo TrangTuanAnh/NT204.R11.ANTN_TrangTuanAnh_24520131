@@ -1,0 +1,18 @@
+{
+  "case": "tc06_different_events",
+  "requirement": "Tạo hai alert/nhóm độc lập.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 4,
+    "summary.created": 4,
+    "summary.aggregated": 0,
+    "alerts.0.count": 1,
+    "alerts.1.count": 1,
+    "alerts.2.count": 1,
+    "alerts.3.count": 1,
+    "alerts.1.sid": 600002,
+    "alerts.2.src_ip": "10.0.0.6",
+    "alerts.3.dst_ip": "192.168.1.30"
+  },
+  "report_text_lines": []
+}
