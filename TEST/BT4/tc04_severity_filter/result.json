@@ -1,0 +1,95 @@
+{
+  "case": "tc04_severity_filter",
+  "requirement": "Alert dưới ngưỡng/cấu hình bị loại đúng.",
+  "run_at": "2026-11-30T10:34:47+07:00",
+  "python": "3.10.11",
+  "input_sha256": "d672372142cd5b76c70dcf3c7ff8f4ec0e17d8d80a4e083868454ef23c1834b8",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc04_severity_filter/input.jsonl --config TEST/BT4/tc04_severity_filter/config.json --alert-store output/tc04_alerts.db --alert-summary output/tc04_summary.json --show-alerts",
+    "python report.py --store output/tc04_alerts.db --config TEST/BT4/tc04_severity_filter/config.json"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 12,
+  "total_checks": 12,
+  "input_lines": 5,
+  "alert_count": 2,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.sid",
+      "expected": 400001,
+      "actual": 400001,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.severity",
+      "expected": "CRITICAL",
+      "actual": "CRITICAL",
+      "passed": true
+    },
+    {
+      "field": "alerts.1.sid",
+      "expected": 400002,
+      "actual": 400002,
+      "passed": true
+    },
+    {
+      "field": "alerts.1.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "summary.created",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "summary.filtered",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "field": "summary.filtered_by",
+      "expected": {
+        "min_severity": 3
+      },
+      "actual": {
+        "min_severity": 3
+      },
+      "passed": true
+    },
+    {
+      "field": "report.severity.MEDIUM.alerts",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "report.severity.LOW.alerts",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}

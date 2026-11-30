@@ -1,0 +1,20 @@
+{
+  "case": "tc04_severity_filter",
+  "requirement": "Alert dưới ngưỡng/cấu hình bị loại đúng.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 2,
+    "alerts.0.sid": 400001,
+    "alerts.0.severity": "CRITICAL",
+    "alerts.1.sid": 400002,
+    "alerts.1.severity": "HIGH",
+    "summary.created": 2,
+    "summary.filtered": 3,
+    "summary.filtered_by": {
+      "min_severity": 3
+    },
+    "report.severity.MEDIUM.alerts": 0,
+    "report.severity.LOW.alerts": 0
+  },
+  "report_text_lines": []
+}
