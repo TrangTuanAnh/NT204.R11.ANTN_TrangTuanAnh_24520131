@@ -12,6 +12,7 @@ TEST_DIR = REPO_ROOT / "TEST"
 BT1_DIR = TEST_DIR / "BT1"
 BT2_DIR = TEST_DIR / "BT2"
 BT3_DIR = TEST_DIR / "BT3"
+BT4_DIR = TEST_DIR / "BT4"
 
 # Các phần mở rộng, ngoài danh sách ca bắt buộc của đề.
 EXTRA_DIR = TEST_DIR / "extra"
