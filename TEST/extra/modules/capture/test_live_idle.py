@@ -20,6 +20,8 @@ class FakeSniffer:
 
     def __init__(self, prn, stop_filter, **options):
         """Giữ lại hàm xử lý gói và điều kiện dừng giống AsyncSniffer."""
+        if "timeout" in options:  # Scapy 2.8 báo lỗi khi nhận tham số này
+            raise ValueError("'timeout' isn't supported with AsyncSniffer")
         self.prn, self.stop_filter, self.options = prn, stop_filter, options
         self.running = False
         self.stopped = False
@@ -27,8 +29,10 @@ class FakeSniffer:
         self.thread = threading.Thread(target=self._run)
 
     def start(self):
-        """Bắt đầu phát gói ở luồng riêng."""
+        """Bắt đầu phát gói ở luồng riêng, báo đã mở card như Scapy."""
         self.running = True
+        if "started_callback" in self.options:
+            self.options["started_callback"]()
         self.thread.start()
 
     def _run(self):
@@ -106,12 +110,36 @@ def test_error_in_idle_check_stops_capture_thread(fake_sniffer, monkeypatch):
     assert created[0].stopped and not created[0].thread.is_alive()
 
 
+def test_time_limit_stops_capture(fake_sniffer, monkeypatch):
+    monkeypatch.setattr(fake_sniffer, "packets", [SimpleNamespace(time=float(n)) for n in range(100)])
+    created, received = [], []
+    monkeypatch.setattr(live, "_ReportingSniffer", lambda **options: created.append(FakeSniffer(**options))
+                        or created[-1])
+    began = time.monotonic()
+    live._capture_with_idle_checks({}, lambda packet, timestamp: received.append(timestamp), lambda: None,
+                                   interval=1.0, timeout=0.3)
+    # Đủ 100 gói phải mất 5 giây, nên dừng sớm chứng tỏ giới hạn thời gian có tác dụng.
+    assert 0.3 <= time.monotonic() - began < 2.0
+    assert 0 < len(received) < 100
+    assert created[0].stopped and not created[0].thread.is_alive()
+
+
+def test_capture_ending_before_time_limit_returns_at_once(fake_sniffer):
+    began, received = time.monotonic(), []
+    live._capture_with_idle_checks({}, lambda packet, timestamp: received.append(timestamp), lambda: None,
+                                   interval=0.01, timeout=30)
+    assert received == [1.0, 2.0, 3.0]
+    assert time.monotonic() - began < 5.0
+
+
 def test_capture_live_chooses_plain_sniff_without_idle_check(monkeypatch):
     calls = []
     monkeypatch.setattr(live, "_capture_name", lambda interface: "eth0")
-    monkeypatch.setattr(live, "sniff", lambda **options: calls.append(("sniff", options["iface"])))
+    monkeypatch.setattr(live, "sniff",
+                        lambda **options: calls.append(("sniff", options["iface"], options["timeout"])))
     monkeypatch.setattr(live, "_capture_with_idle_checks",
-                        lambda options, process, on_idle, interval: calls.append(("idle", interval)))
-    live.capture_live("eth0", lambda packet, timestamp: None)
-    live.capture_live("eth0", lambda packet, timestamp: None, on_idle=lambda: None, idle_interval=2.5)
-    assert calls == [("sniff", "eth0"), ("idle", 2.5)]
+                        lambda options, process, on_idle, interval, timeout: calls.append(
+                            ("idle", interval, timeout, "timeout" in options)))
+    live.capture_live("eth0", lambda packet, timestamp: None, timeout=7)
+    live.capture_live("eth0", lambda packet, timestamp: None, timeout=9, on_idle=lambda: None, idle_interval=2.5)
+    assert calls == [("sniff", "eth0", 7), ("idle", 2.5, 9, False)]

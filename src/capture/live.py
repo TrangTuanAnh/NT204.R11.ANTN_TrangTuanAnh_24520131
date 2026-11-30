@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -31,11 +32,11 @@ def capture_live(interface: str, process_packet: Callable[[Any, float], None],
     capture_name = _capture_name(interface)
     if capture_name is None and interface not in list_interfaces():
         raise ValueError('Interface khong ton tai; dung --list-interfaces')
-    options = {"iface": capture_name or interface, "count": count, "timeout": timeout, "store": False}
+    options = {"iface": capture_name or interface, "count": count, "store": False}
     if on_idle is None:
-        sniff(**options, prn=lambda packet: process_packet(packet, float(packet.time)))
+        sniff(**options, timeout=timeout, prn=lambda packet: process_packet(packet, float(packet.time)))
     else:
-        _capture_with_idle_checks(options, process_packet, on_idle, idle_interval)
+        _capture_with_idle_checks(options, process_packet, on_idle, idle_interval, timeout)
 
 
 class _ReportingSniffer(AsyncSniffer):
@@ -58,13 +59,16 @@ class _ReportingSniffer(AsyncSniffer):
 
 
 def _capture_with_idle_checks(options: dict[str, Any], process_packet: Callable[[Any, float], None],
-                              on_idle: Callable[[], None], interval: float) -> None:
+                              on_idle: Callable[[], None], interval: float, timeout: float | None = None) -> None:
     """Bắt gói ở luồng phụ; luồng chính cứ mỗi interval giây lại gọi on_idle.
 
     Lỗi khi xử lý một gói (ví dụ ghi file thất bại) làm dừng việc bắt gói và
     được báo lại ở luồng chính, giống như khi bắt gói bằng sniff thông thường.
+    Hết timeout giây thì luồng chính tự dừng việc bắt gói, vì Scapy bản mới
+    không cho đặt giới hạn thời gian cho AsyncSniffer.
     """
     callback_errors: list[BaseException] = []
+    opened_at: list[float] = []  # lúc mở card xong, bắt đầu tính thời gian từ đây
 
     def handle(packet: Any) -> None:
         """Xử lý một gói ở luồng bắt gói; lỗi được giữ lại thay vì bị mất."""
@@ -73,15 +77,22 @@ def _capture_with_idle_checks(options: dict[str, Any], process_packet: Callable[
         except BaseException as exc:
             callback_errors.append(exc)
 
-    sniffer = _ReportingSniffer(**options, prn=handle, stop_filter=lambda _packet: bool(callback_errors))
+    sniffer = _ReportingSniffer(**options, prn=handle, stop_filter=lambda _packet: bool(callback_errors),
+                                started_callback=lambda: opened_at.append(time.monotonic()))
     sniffer.start()
     try:
         while sniffer.thread.is_alive():
-            sniffer.thread.join(interval)
+            wait = interval
+            if timeout is not None and opened_at:
+                remaining = opened_at[0] + timeout - time.monotonic()
+                if remaining <= 0:
+                    break
+                wait = min(interval, remaining)
+            sniffer.thread.join(wait)
             if not callback_errors:
                 on_idle()
     finally:
-        # Dừng bằng Ctrl+C hoặc on_idle lỗi: phải tắt luồng bắt gói trước khi thoát.
+        # Hết giờ, bấm Ctrl+C hoặc on_idle lỗi: phải tắt luồng bắt gói trước khi thoát.
         if sniffer.running:
             try:
                 sniffer.stop()

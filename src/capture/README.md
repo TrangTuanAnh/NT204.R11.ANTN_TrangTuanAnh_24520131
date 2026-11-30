@@ -30,7 +30,7 @@ Hàm `process_packet` được truyền từ `main.py`; tại đó packet đư�
 Có hai cách bắt gói:
 
 - **Không truyền `on_idle`** (chế độ `--parse-only` của Bài tập 1): gọi Scapy `sniff` như trước.
-- **Có `on_idle`** (chế độ đầy đủ): việc bắt gói chạy ở một luồng riêng bằng `AsyncSniffer`, còn luồng chính cứ mỗi `idle_interval` giây lại gọi `on_idle`, kể cả khi card mạng không nhận thêm gói nào. `main.py` dùng hàm này để đóng các flow đã hết hạn lúc mạng im lặng. Lỗi xảy ra trong luồng bắt gói (mở card thất bại) hoặc khi xử lý một gói (ghi file thất bại) làm dừng việc bắt gói và được báo lại ở luồng chính; Ctrl+C cũng tắt luồng bắt gói trước khi thoát.
+- **Có `on_idle`** (chế độ đầy đủ): việc bắt gói chạy ở một luồng riêng bằng `AsyncSniffer`, còn luồng chính cứ mỗi `idle_interval` giây lại gọi `on_idle`, kể cả khi card mạng không nhận thêm gói nào. `main.py` dùng hàm này để đóng các flow đã hết hạn lúc mạng im lặng. Giới hạn thời gian `timeout` ở chế độ này do luồng chính tự đếm, tính từ lúc mở card xong, rồi tắt luồng bắt gói; lý do là Scapy bản mới (2.8.0) không cho truyền `timeout` vào `AsyncSniffer`. Lỗi xảy ra trong luồng bắt gói (mở card thất bại) hoặc khi xử lý một gói (ghi file thất bại) làm dừng việc bắt gói và được báo lại ở luồng chính; Ctrl+C cũng tắt luồng bắt gói trước khi thoát.
 
 Trên Windows cần Npcap và quyền bắt gói phù hợp. `count=0` nghĩa là không giới hạn số packet; `timeout=None` nghĩa là không đặt giới hạn thời gian.
 
