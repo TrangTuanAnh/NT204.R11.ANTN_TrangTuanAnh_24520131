@@ -31,5 +31,33 @@
     "FILE_DATA_PORTS": "[$HTTP_PORTS,110,143]",
     "GTP_PORTS": "[2123,2152,3386]",
     "AIM_SERVERS": "[64.12.24.0/23,64.12.28.0/23,64.12.161.0/24,64.12.163.0/24,64.12.200.0/24,205.188.3.0/24,205.188.5.0/24,205.188.7.0/24,205.188.9.0/24,205.188.153.0/24,205.188.179.0/24,205.188.248.0/24]"
-  }
+  },
+  "alert_storage_type": "sqlite",
+  "alert_storage_path": null,
+  "severity_by_priority": {"1": "CRITICAL", "2": "HIGH", "3": "MEDIUM", "4": "LOW"},
+  "classtype_priority": {
+    "attempted-admin": 1, "attempted-user": 1, "client-side-exploit": 1, "file-format": 1,
+    "inappropriate-content": 1, "malware-cnc": 1, "policy-violation": 1, "shellcode-detect": 1,
+    "successful-admin": 1, "successful-user": 1, "trojan-activity": 1, "unsuccessful-user": 1,
+    "web-application-attack": 1,
+    "attempted-dos": 2, "attempted-recon": 2, "bad-unknown": 2, "default-login-attempt": 2,
+    "denial-of-service": 2, "misc-attack": 2, "non-standard-protocol": 2, "rpc-portmap-decode": 2, "sdf": 2,
+    "successful-dos": 2, "successful-recon-largescale": 2, "successful-recon-limited": 2,
+    "suspicious-filename-detect": 2, "suspicious-login": 2, "system-call-detect": 2,
+    "unusual-client-port-connection": 2, "web-application-activity": 2,
+    "icmp-event": 3, "misc-activity": 3, "network-scan": 3, "not-suspicious": 3, "protocol-command-decode": 3,
+    "string-detect": 3, "unknown": 3,
+    "tcp-connection": 4
+  },
+  "default_severity": "LOW",
+  "min_severity": "LOW",
+  "suppressed_sids": [],
+  "suppressed_src_ips": [],
+  "suppressed_dst_ips": [],
+  "suppressed_protocols": [],
+  "aggregation_enabled": true,
+  "aggregation_window": 60.0,
+  "report_top_n": 5,
+  "report_bucket": "hour",
+  "report_timezone": "+00:00"
 }

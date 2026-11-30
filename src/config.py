@@ -1,16 +1,49 @@
-"""Cấu hình cho các bước xử lý sau parser: thời gian chờ, giới hạn kích thước, chính sách bỏ qua, rule."""
+"""Cấu hình cho các bước xử lý sau parser: thời gian chờ, giới hạn kích thước, chính sách bỏ qua, rule,
+cảnh báo và báo cáo.
+"""
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
+import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 # Nhóm các tùy chọn theo loại giá trị để kiểm tra cho gọn.
-_SECOND_OPTIONS = ("tcp_idle_timeout", "udp_idle_timeout", "live_check_interval")
-_COUNT_OPTIONS = ("max_active_flows", "max_payload_bytes", "max_mime_parts", "max_event_bytes")
-_SWITCH_OPTIONS = ("drop_invalid_events", "drop_unsupported_events")
+_SECOND_OPTIONS = ("tcp_idle_timeout", "udp_idle_timeout", "live_check_interval", "aggregation_window")
+_COUNT_OPTIONS = ("max_active_flows", "max_payload_bytes", "max_mime_parts", "max_event_bytes", "report_top_n")
+_SWITCH_OPTIONS = ("drop_invalid_events", "drop_unsupported_events", "aggregation_enabled")
+_ADDRESS_OPTIONS = ("suppressed_src_ips", "suppressed_dst_ips")
+
+# Các mức nghiêm trọng của cảnh báo, xếp từ nặng nhất tới nhẹ nhất.
+SEVERITY_LEVELS = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+# Hai loại kho lưu cảnh báo và hai cách chia mốc thời gian trong báo cáo.
+STORAGE_TYPES = ("sqlite", "jsonl")
+REPORT_BUCKETS = ("hour", "minute")
+# Múi giờ viết dạng +HH:MM hoặc -HH:MM.
+_TIMEZONE = re.compile(r"^[+-](0\d|1[0-4]):[0-5]\d$")
+
+# Priority của rule ứng với mức nghiêm trọng nào; số càng nhỏ càng nặng.
+DEFAULT_SEVERITY_BY_PRIORITY = {"1": "CRITICAL", "2": "HIGH", "3": "MEDIUM", "4": "LOW"}
+
+# Priority mặc định của từng classtype, dùng cho rule không ghi priority. Lấy đúng từ bảng
+# default_classifications trong file lua/snort_defaults.lua của Snort 3 (github.com/snort3/snort3).
+DEFAULT_CLASSTYPE_PRIORITY = {
+    "attempted-admin": 1, "attempted-user": 1, "client-side-exploit": 1, "file-format": 1,
+    "inappropriate-content": 1, "malware-cnc": 1, "policy-violation": 1, "shellcode-detect": 1,
+    "successful-admin": 1, "successful-user": 1, "trojan-activity": 1, "unsuccessful-user": 1,
+    "web-application-attack": 1,
+    "attempted-dos": 2, "attempted-recon": 2, "bad-unknown": 2, "default-login-attempt": 2,
+    "denial-of-service": 2, "misc-attack": 2, "non-standard-protocol": 2, "rpc-portmap-decode": 2, "sdf": 2,
+    "successful-dos": 2, "successful-recon-largescale": 2, "successful-recon-limited": 2,
+    "suspicious-filename-detect": 2, "suspicious-login": 2, "system-call-detect": 2,
+    "unusual-client-port-connection": 2, "web-application-activity": 2,
+    "icmp-event": 3, "misc-activity": 3, "network-scan": 3, "not-suspicious": 3, "protocol-command-decode": 3,
+    "string-detect": 3, "unknown": 3,
+    "tcp-connection": 4,
+}
 
 # Giá trị của các biến như $HOME_NET mà rule Snort dùng, lấy đúng từ file snort.conf đi kèm bộ rule cộng đồng.
 DEFAULT_RULE_VARIABLES = {
@@ -53,7 +86,7 @@ DEFAULT_RULE_VARIABLES = {
 
 @dataclass(frozen=True)
 class Config:
-    """Các giá trị chỉnh được của Decoder, Preprocessor, Flow Tracker và phần nạp rule.
+    """Các giá trị chỉnh được của Decoder, Preprocessor, Flow Tracker, phần nạp rule, cảnh báo và báo cáo.
 
     Giá trị mặc định ở đây trùng với file config/default.json.
     """
@@ -83,6 +116,30 @@ class Config:
     # Giá trị của các biến trong rule; file cấu hình chỉ cần ghi biến muốn đổi, ví dụ {"HOME_NET": "10.0.0.0/8"}.
     rule_variables: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_RULE_VARIABLES))
 
+    # Loại kho lưu cảnh báo ("sqlite" hoặc "jsonl") và đường dẫn; để null thì dùng output/alerts.db
+    # hoặc output/alerts.jsonl tùy loại kho.
+    alert_storage_type: str = "sqlite"
+    alert_storage_path: str | None = None
+    # Đổi priority của rule thành mức nghiêm trọng; rule không có priority thì tra priority theo classtype,
+    # không có cả hai thì dùng default_severity. Hai bảng chỉ cần ghi mục muốn đổi.
+    severity_by_priority: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SEVERITY_BY_PRIORITY))
+    classtype_priority: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_CLASSTYPE_PRIORITY))
+    default_severity: str = "LOW"
+    # Cảnh báo nhẹ hơn mức này không được lưu.
+    min_severity: str = "LOW"
+    # Không lưu cảnh báo của các sid, địa chỉ (IP hoặc dải CIDR) hoặc giao thức này.
+    suppressed_sids: list[int] = field(default_factory=list)
+    suppressed_src_ips: list[str] = field(default_factory=list)
+    suppressed_dst_ips: list[str] = field(default_factory=list)
+    suppressed_protocols: list[str] = field(default_factory=list)
+    # Gom các lần khớp cùng sid, IP nguồn, IP đích trong cửa sổ thời gian (giây) thành một cảnh báo.
+    aggregation_enabled: bool = True
+    aggregation_window: float = 60.0
+    # Báo cáo: số mục của mỗi bảng Top-N, chia thời gian theo giờ hay phút, múi giờ khi hiển thị.
+    report_top_n: int = 5
+    report_bucket: str = "hour"
+    report_timezone: str = "+00:00"
+
     def __post_init__(self) -> None:
         """Báo lỗi ngay khi tạo cấu hình nếu có giá trị sai kiểu hoặc không dương."""
         for name in _SECOND_OPTIONS:
@@ -109,6 +166,60 @@ class Config:
             raise ValueError("rule_variables phai la object voi gia tri la chuoi")
         # Dataclass này không cho sửa sau khi tạo nên phải ghi trực tiếp; biến không ghi thì giữ giá trị mặc định.
         object.__setattr__(self, "rule_variables", {**DEFAULT_RULE_VARIABLES, **variables})
+        self._check_alert_options()
+
+    def _check_alert_options(self) -> None:
+        """Kiểm tra các tùy chọn của phần cảnh báo và báo cáo, viết mức và giao thức thành chữ in hoa."""
+        for name, allowed in (("alert_storage_type", STORAGE_TYPES), ("report_bucket", REPORT_BUCKETS)):
+            if getattr(self, name) not in allowed:
+                raise ValueError(f"{name} phai la mot trong: {', '.join(allowed)}")
+        path = self.alert_storage_path
+        if path is not None and (not isinstance(path, str) or not path):
+            raise ValueError("alert_storage_path phai la duong dan hoac null")
+        if not isinstance(self.report_timezone, str) or not _TIMEZONE.match(self.report_timezone):
+            raise ValueError("report_timezone phai co dang +07:00 hoac -05:00")
+        for name in ("default_severity", "min_severity"):
+            object.__setattr__(self, name, _severity_name(getattr(self, name), name))
+
+        table = self.severity_by_priority
+        if not isinstance(table, dict) or not all(isinstance(key, str) and key.isdecimal() for key in table):
+            raise ValueError('severity_by_priority phai la object co khoa la so, vi du {"1": "HIGH"}')
+        merged = {str(int(key)): _severity_name(value, "severity_by_priority") for key, value in table.items()}
+        object.__setattr__(self, "severity_by_priority", {**DEFAULT_SEVERITY_BY_PRIORITY, **merged})
+        classtypes = self.classtype_priority
+        if not isinstance(classtypes, dict) or not all(type(value) is int and value >= 0
+                                                       for value in classtypes.values()):
+            raise ValueError("classtype_priority phai la object voi gia tri la so nguyen khong am")
+        object.__setattr__(self, "classtype_priority", {**DEFAULT_CLASSTYPE_PRIORITY, **classtypes})
+
+        if not isinstance(self.suppressed_sids, list) or not all(type(sid) is int for sid in self.suppressed_sids):
+            raise ValueError("suppressed_sids phai la danh sach so nguyen")
+        for name in _ADDRESS_OPTIONS:
+            value = getattr(self, name)
+            if not isinstance(value, list) or not all(_is_network(item) for item in value):
+                raise ValueError(f"{name} phai la danh sach dia chi IP hoac dai CIDR")
+        protocols = self.suppressed_protocols
+        if not isinstance(protocols, list) or not all(isinstance(item, str) and item for item in protocols):
+            raise ValueError("suppressed_protocols phai la danh sach ten giao thuc")
+        object.__setattr__(self, "suppressed_protocols", [item.upper() for item in protocols])
+
+
+def _severity_name(value: object, option: str) -> str:
+    """Trả tên mức nghiêm trọng viết hoa; giá trị lạ thì báo lỗi kèm tên tùy chọn."""
+    if isinstance(value, str) and value.upper() in SEVERITY_LEVELS:
+        return value.upper()
+    raise ValueError(f"{option} phai la mot trong: {', '.join(SEVERITY_LEVELS)}")
+
+
+def _is_network(value: object) -> bool:
+    """Giá trị có phải là địa chỉ IP hoặc dải CIDR không."""
+    if not isinstance(value, str):
+        return False
+    try:
+        ipaddress.ip_network(value, strict=False)
+    except ValueError:
+        return False
+    return True
 
 
 def load_config(path: Path | None) -> Config:
