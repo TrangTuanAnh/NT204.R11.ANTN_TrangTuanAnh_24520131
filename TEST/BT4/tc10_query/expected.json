@@ -1,0 +1,40 @@
+{
+  "case": "tc10_query",
+  "requirement": "Truy vấn đúng theo thời gian và ít nhất một tiêu chí khác.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 5,
+    "queries.time": [
+      "A000002",
+      "A000003",
+      "A000004"
+    ],
+    "queries.time_severity": [
+      "A000002",
+      "A000004"
+    ],
+    "queries.sid": [
+      "A000001",
+      "A000003"
+    ],
+    "queries.source": [
+      "A000002",
+      "A000004"
+    ],
+    "queries.destination_time": [
+      "A000004"
+    ],
+    "queries.one_minute": [
+      "A000002"
+    ],
+    "queries.whole_day": [
+      "A000001",
+      "A000002",
+      "A000003",
+      "A000004",
+      "A000005"
+    ],
+    "queries.no_data": []
+  },
+  "report_text_lines": []
+}
