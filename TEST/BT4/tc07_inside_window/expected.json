@@ -1,0 +1,19 @@
+{
+  "case": "tc07_inside_window",
+  "requirement": "Được aggregate; count, first_seen, last_seen chính xác.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 1,
+    "summary.created": 1,
+    "summary.aggregated": 4,
+    "alerts.0.count": 5,
+    "alerts.0.first_seen": 1794729600.0,
+    "alerts.0.last_seen": 1794729660.0,
+    "alerts.0.timestamp": "2026-11-15T08:00:00.000000+00:00",
+    "alerts.0.src_port": 50000,
+    "alerts.0.flow_id": "F-A",
+    "report.overview.total_alerts": 1,
+    "report.overview.total_events": 5
+  },
+  "report_text_lines": []
+}
