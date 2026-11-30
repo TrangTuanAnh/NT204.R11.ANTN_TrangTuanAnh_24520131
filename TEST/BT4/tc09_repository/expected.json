@@ -1,0 +1,39 @@
+{
+  "case": "tc09_repository",
+  "requirement": "Lưu và đọc lại alert không mất trường bắt buộc.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 6,
+    "same_across_storages": true,
+    "alert_ids": [
+      "A000001",
+      "A000004",
+      "A000002",
+      "A000005",
+      "A000003",
+      "A000006"
+    ],
+    "alerts.0.msg": "Phát hiện duyệt thư mục",
+    "alerts.0.rev": 1,
+    "alerts.0.priority": 1,
+    "alerts.0.classtype": "web-application-attack",
+    "alerts.0.flow_id": "F-1",
+    "alerts.2.src_ip": "2001:db8::5",
+    "alerts.2.dst_ip": "2001:db8::53",
+    "alerts.2.protocol": "UDP",
+    "alerts.2.dst_port": 53,
+    "alerts.2.application_protocol": "DNS",
+    "alerts.2.priority": null,
+    "alerts.2.severity": "HIGH",
+    "alerts.2.severity_source": "classtype",
+    "alerts.2.flow_id": null,
+    "alerts.4.status": "partial",
+    "alerts.4.reasons": [
+      "Thiếu trường msg"
+    ],
+    "alerts.4.msg": null,
+    "alerts.1.alert_id": "A000004",
+    "alerts.1.msg": "Phát hiện duyệt thư mục"
+  },
+  "report_text_lines": []
+}

@@ -1,0 +1,184 @@
+{
+  "case": "tc09_repository",
+  "requirement": "Lưu và đọc lại alert không mất trường bắt buộc.",
+  "run_at": "2026-11-30T10:34:53+07:00",
+  "python": "3.10.11",
+  "input_sha256": "cdba8429095378ba8b35deb77d78cc3929abde8de88271e48bf40b30f92dc8cf",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc09_repository/input.jsonl --config TEST/BT4/tc09_repository/config.json --alert-store output/tc09_alerts.db --alert-summary output/tc09_summary.json --show-alerts",
+    "python main.py --detections TEST/BT4/tc09_repository/input.jsonl --config TEST/BT4/tc09_repository/config.json --alert-store output/tc09_alerts.db --alert-summary output/tc09_summary.json --show-alerts",
+    "python main.py --detections TEST/BT4/tc09_repository/input.jsonl --config TEST/BT4/tc09_repository/config.json --alert-store output/tc09_alerts.jsonl --alert-summary output/tc09_summary.json --show-alerts",
+    "python main.py --detections TEST/BT4/tc09_repository/input.jsonl --config TEST/BT4/tc09_repository/config.json --alert-store output/tc09_alerts.jsonl --alert-summary output/tc09_summary.json --show-alerts",
+    "python report.py --store output/tc09_alerts.db --config TEST/BT4/tc09_repository/config.json"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 24,
+  "total_checks": 24,
+  "input_lines": 3,
+  "alert_count": 6,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 6,
+      "actual": 6,
+      "passed": true
+    },
+    {
+      "field": "same_across_storages",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "field": "alert_ids",
+      "expected": [
+        "A000001",
+        "A000004",
+        "A000002",
+        "A000005",
+        "A000003",
+        "A000006"
+      ],
+      "actual": [
+        "A000001",
+        "A000004",
+        "A000002",
+        "A000005",
+        "A000003",
+        "A000006"
+      ],
+      "passed": true
+    },
+    {
+      "field": "alerts.0.msg",
+      "expected": "Phát hiện duyệt thư mục",
+      "actual": "Phát hiện duyệt thư mục",
+      "passed": true
+    },
+    {
+      "field": "alerts.0.rev",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.priority",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.classtype",
+      "expected": "web-application-attack",
+      "actual": "web-application-attack",
+      "passed": true
+    },
+    {
+      "field": "alerts.0.flow_id",
+      "expected": "F-1",
+      "actual": "F-1",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.src_ip",
+      "expected": "2001:db8::5",
+      "actual": "2001:db8::5",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.dst_ip",
+      "expected": "2001:db8::53",
+      "actual": "2001:db8::53",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.protocol",
+      "expected": "UDP",
+      "actual": "UDP",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.dst_port",
+      "expected": 53,
+      "actual": 53,
+      "passed": true
+    },
+    {
+      "field": "alerts.2.application_protocol",
+      "expected": "DNS",
+      "actual": "DNS",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.priority",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "field": "alerts.2.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.severity_source",
+      "expected": "classtype",
+      "actual": "classtype",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.flow_id",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "field": "alerts.4.status",
+      "expected": "partial",
+      "actual": "partial",
+      "passed": true
+    },
+    {
+      "field": "alerts.4.reasons",
+      "expected": [
+        "Thiếu trường msg"
+      ],
+      "actual": [
+        "Thiếu trường msg"
+      ],
+      "passed": true
+    },
+    {
+      "field": "alerts.4.msg",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "field": "alerts.1.alert_id",
+      "expected": "A000004",
+      "actual": "A000004",
+      "passed": true
+    },
+    {
+      "field": "alerts.1.msg",
+      "expected": "Phát hiện duyệt thư mục",
+      "actual": "Phát hiện duyệt thư mục",
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}
