@@ -1,0 +1,44 @@
+{
+  "case": "tc03_missing_fields",
+  "requirement": "Không crash; reject/partial với trạng thái hoặc lý do rõ ràng.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 3,
+    "summary.received": 9,
+    "summary.created": 3,
+    "summary.rejected": 6,
+    "summary.partial": 2,
+    "summary.rejected_events.1.reasons": [
+      "Dòng 2 không phải JSON object"
+    ],
+    "summary.rejected_events.2.reasons": [
+      "Thiếu trường sid"
+    ],
+    "summary.rejected_events.3.reasons": [
+      "Thiếu trường timestamp"
+    ],
+    "summary.rejected_events.4.reasons": [
+      "Trường src_ip không hợp lệ: '999.1.1.1'"
+    ],
+    "summary.rejected_events.5.input_number": 8,
+    "summary.rejected_events.5.reasons": [
+      "Trường sid không hợp lệ: 'abc'"
+    ],
+    "alerts.0.sid": 300006,
+    "alerts.0.status": "partial",
+    "alerts.0.msg": null,
+    "alerts.0.reasons": [
+      "Thiếu trường msg"
+    ],
+    "alerts.1.sid": 300007,
+    "alerts.1.status": "partial",
+    "alerts.1.dst_port": null,
+    "alerts.1.reasons": [
+      "Thiếu trường dst_port"
+    ],
+    "alerts.2.sid": 300009,
+    "alerts.2.status": "valid",
+    "report.overview.partial_alerts": 2
+  },
+  "report_text_lines": []
+}

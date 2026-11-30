@@ -1,0 +1,191 @@
+{
+  "case": "tc03_missing_fields",
+  "requirement": "Không crash; reject/partial với trạng thái hoặc lý do rõ ràng.",
+  "run_at": "2026-11-30T10:34:46+07:00",
+  "python": "3.10.11",
+  "input_sha256": "e233002bc3771e1fce5452007b837cde4e5b424223199bc8076a1f0418697cd6",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc03_missing_fields/input.jsonl --config TEST/BT4/tc03_missing_fields/config.json --alert-store output/tc03_alerts.db --alert-summary output/tc03_summary.json --show-alerts",
+    "python report.py --store output/tc03_alerts.db --config TEST/BT4/tc03_missing_fields/config.json"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 24,
+  "total_checks": 24,
+  "input_lines": 9,
+  "alert_count": 3,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "field": "summary.received",
+      "expected": 9,
+      "actual": 9,
+      "passed": true
+    },
+    {
+      "field": "summary.created",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "field": "summary.rejected",
+      "expected": 6,
+      "actual": 6,
+      "passed": true
+    },
+    {
+      "field": "summary.partial",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.1.reasons",
+      "expected": [
+        "Dòng 2 không phải JSON object"
+      ],
+      "actual": [
+        "Dòng 2 không phải JSON object"
+      ],
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.2.reasons",
+      "expected": [
+        "Thiếu trường sid"
+      ],
+      "actual": [
+        "Thiếu trường sid"
+      ],
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.3.reasons",
+      "expected": [
+        "Thiếu trường timestamp"
+      ],
+      "actual": [
+        "Thiếu trường timestamp"
+      ],
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.4.reasons",
+      "expected": [
+        "Trường src_ip không hợp lệ: '999.1.1.1'"
+      ],
+      "actual": [
+        "Trường src_ip không hợp lệ: '999.1.1.1'"
+      ],
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.5.input_number",
+      "expected": 8,
+      "actual": 8,
+      "passed": true
+    },
+    {
+      "field": "summary.rejected_events.5.reasons",
+      "expected": [
+        "Trường sid không hợp lệ: 'abc'"
+      ],
+      "actual": [
+        "Trường sid không hợp lệ: 'abc'"
+      ],
+      "passed": true
+    },
+    {
+      "field": "alerts.0.sid",
+      "expected": 300006,
+      "actual": 300006,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.status",
+      "expected": "partial",
+      "actual": "partial",
+      "passed": true
+    },
+    {
+      "field": "alerts.0.msg",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.reasons",
+      "expected": [
+        "Thiếu trường msg"
+      ],
+      "actual": [
+        "Thiếu trường msg"
+      ],
+      "passed": true
+    },
+    {
+      "field": "alerts.1.sid",
+      "expected": 300007,
+      "actual": 300007,
+      "passed": true
+    },
+    {
+      "field": "alerts.1.status",
+      "expected": "partial",
+      "actual": "partial",
+      "passed": true
+    },
+    {
+      "field": "alerts.1.dst_port",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "field": "alerts.1.reasons",
+      "expected": [
+        "Thiếu trường dst_port"
+      ],
+      "actual": [
+        "Thiếu trường dst_port"
+      ],
+      "passed": true
+    },
+    {
+      "field": "alerts.2.sid",
+      "expected": 300009,
+      "actual": 300009,
+      "passed": true
+    },
+    {
+      "field": "alerts.2.status",
+      "expected": "valid",
+      "actual": "valid",
+      "passed": true
+    },
+    {
+      "field": "report.overview.partial_alerts",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}

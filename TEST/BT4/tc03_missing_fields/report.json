@@ -1,0 +1,102 @@
+{
+  "title": "IDS SECURITY REPORT",
+  "period": {
+    "from": null,
+    "to": null,
+    "first_alert": "2026-11-15T08:00:06.000000+00:00",
+    "last_alert": "2026-11-15T08:00:09.000000+00:00",
+    "timezone": "+00:00"
+  },
+  "overview": {
+    "total_alerts": 3,
+    "total_events": 3,
+    "partial_alerts": 2
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 3,
+      "events": 3
+    },
+    "HIGH": {
+      "alerts": 0,
+      "events": 0
+    },
+    "MEDIUM": {
+      "alerts": 0,
+      "events": 0
+    },
+    "LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "top_n": 5,
+  "top_sids": [
+    {
+      "sid": 300006,
+      "alerts": 1,
+      "events": 1,
+      "msg": null,
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 300007,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 300009,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "top_source_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "top_destination_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "TCP",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "application_protocols": [
+    {
+      "protocol": "HTTP",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "timeline": {
+    "bucket": "hour",
+    "buckets": [
+      {
+        "start": "2026-11-15T08:00+00:00",
+        "alerts": 3,
+        "events": 3
+      }
+    ]
+  }
+}

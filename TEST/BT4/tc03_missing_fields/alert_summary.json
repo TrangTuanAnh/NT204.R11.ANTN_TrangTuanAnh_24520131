@@ -1,0 +1,48 @@
+{
+  "storage_type": "sqlite",
+  "received": 9,
+  "created": 3,
+  "aggregated": 0,
+  "filtered": 0,
+  "rejected": 6,
+  "partial": 2,
+  "filtered_by": {},
+  "rejected_events": [
+    {
+      "input_number": 1,
+      "reasons": [
+        "Dòng 1 không phải JSON hợp lệ (Expecting property name enclosed in double quotes)"
+      ]
+    },
+    {
+      "input_number": 2,
+      "reasons": [
+        "Dòng 2 không phải JSON object"
+      ]
+    },
+    {
+      "input_number": 3,
+      "reasons": [
+        "Thiếu trường sid"
+      ]
+    },
+    {
+      "input_number": 4,
+      "reasons": [
+        "Thiếu trường timestamp"
+      ]
+    },
+    {
+      "input_number": 5,
+      "reasons": [
+        "Trường src_ip không hợp lệ: '999.1.1.1'"
+      ]
+    },
+    {
+      "input_number": 8,
+      "reasons": [
+        "Trường sid không hợp lệ: 'abc'"
+      ]
+    }
+  ]
+}
