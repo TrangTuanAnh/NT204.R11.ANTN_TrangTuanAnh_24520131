@@ -1,0 +1,38 @@
+{
+  "case": "tc11_severity_statistics",
+  "requirement": "Tổng và phân bố severity đúng dữ liệu mẫu.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 7,
+    "report.overview.total_alerts": 7,
+    "report.overview.total_events": 10,
+    "report.severity": {
+      "CRITICAL": {
+        "alerts": 2,
+        "events": 4
+      },
+      "HIGH": {
+        "alerts": 3,
+        "events": 4
+      },
+      "MEDIUM": {
+        "alerts": 1,
+        "events": 1
+      },
+      "LOW": {
+        "alerts": 1,
+        "events": 1
+      }
+    },
+    "queries.first_hour.overview.total_alerts": 6,
+    "queries.first_hour.overview.total_events": 9,
+    "queries.first_hour.severity.LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "report_text_lines": [
+    "Total alerts: 7 | Critical: 2 | High: 3 | Medium: 1 | Low: 1",
+    "Total events: 10 | Partial alerts: 0"
+  ]
+}
