@@ -1,0 +1,105 @@
+{
+  "by_minute": {
+    "args": [
+      "--bucket",
+      "minute",
+      "--from",
+      "2026-11-15 09:10",
+      "--to",
+      "2026-11-15 09:10"
+    ],
+    "result": {
+      "title": "IDS SECURITY REPORT",
+      "period": {
+        "from": "2026-11-15T09:10:00.000000+00:00",
+        "to": "2026-11-15T09:10:59.999999+00:00",
+        "first_alert": "2026-11-15T09:10:00.000000+00:00",
+        "last_alert": "2026-11-15T09:10:30.000000+00:00",
+        "timezone": "+00:00"
+      },
+      "overview": {
+        "total_alerts": 2,
+        "total_events": 3,
+        "partial_alerts": 0
+      },
+      "severity": {
+        "CRITICAL": {
+          "alerts": 2,
+          "events": 3
+        },
+        "HIGH": {
+          "alerts": 0,
+          "events": 0
+        },
+        "MEDIUM": {
+          "alerts": 0,
+          "events": 0
+        },
+        "LOW": {
+          "alerts": 0,
+          "events": 0
+        }
+      },
+      "top_n": 5,
+      "top_sids": [
+        {
+          "sid": 1300002,
+          "alerts": 2,
+          "events": 3,
+          "msg": "Directory traversal detected",
+          "classtype": "web-application-attack"
+        }
+      ],
+      "top_classtypes": [
+        {
+          "classtype": "web-application-attack",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "top_source_ips": [
+        {
+          "ip": "10.0.0.5",
+          "alerts": 1,
+          "events": 2
+        },
+        {
+          "ip": "10.0.0.6",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "top_destination_ips": [
+        {
+          "ip": "192.168.1.20",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "protocols": [
+        {
+          "protocol": "UDP",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "application_protocols": [
+        {
+          "protocol": "DNS",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "timeline": {
+        "bucket": "minute",
+        "buckets": [
+          {
+            "start": "2026-11-15T09:10+00:00",
+            "alerts": 2,
+            "events": 3
+          }
+        ]
+      }
+    }
+  }
+}

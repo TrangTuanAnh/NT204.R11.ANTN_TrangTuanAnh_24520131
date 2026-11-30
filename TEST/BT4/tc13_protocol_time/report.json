@@ -1,0 +1,149 @@
+{
+  "title": "IDS SECURITY REPORT",
+  "period": {
+    "from": null,
+    "to": null,
+    "first_alert": "2026-11-15T08:05:00.000000+00:00",
+    "last_alert": "2026-11-15T11:00:00.000000+00:00",
+    "timezone": "+00:00"
+  },
+  "overview": {
+    "total_alerts": 6,
+    "total_events": 7,
+    "partial_alerts": 0
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 6,
+      "events": 7
+    },
+    "HIGH": {
+      "alerts": 0,
+      "events": 0
+    },
+    "MEDIUM": {
+      "alerts": 0,
+      "events": 0
+    },
+    "LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "top_n": 5,
+  "top_sids": [
+    {
+      "sid": 1300002,
+      "alerts": 2,
+      "events": 3,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 100001,
+      "alerts": 2,
+      "events": 2,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 1300003,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 1300004,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alerts": 6,
+      "events": 7
+    }
+  ],
+  "top_source_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alerts": 4,
+      "events": 5
+    },
+    {
+      "ip": "10.0.0.6",
+      "alerts": 2,
+      "events": 2
+    }
+  ],
+  "top_destination_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alerts": 6,
+      "events": 7
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "TCP",
+      "alerts": 3,
+      "events": 3
+    },
+    {
+      "protocol": "UDP",
+      "alerts": 2,
+      "events": 3
+    },
+    {
+      "protocol": "IP",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "application_protocols": [
+    {
+      "protocol": "DNS",
+      "alerts": 2,
+      "events": 3
+    },
+    {
+      "protocol": "HTTP",
+      "alerts": 2,
+      "events": 2
+    },
+    {
+      "protocol": "SMTP",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "protocol": "unknown",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "timeline": {
+    "bucket": "hour",
+    "buckets": [
+      {
+        "start": "2026-11-15T08:00+00:00",
+        "alerts": 2,
+        "events": 2
+      },
+      {
+        "start": "2026-11-15T09:00+00:00",
+        "alerts": 3,
+        "events": 4
+      },
+      {
+        "start": "2026-11-15T11:00+00:00",
+        "alerts": 1,
+        "events": 1
+      }
+    ]
+  }
+}

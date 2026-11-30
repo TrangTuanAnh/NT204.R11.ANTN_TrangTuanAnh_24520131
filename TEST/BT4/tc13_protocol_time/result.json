@@ -1,0 +1,192 @@
+{
+  "case": "tc13_protocol_time",
+  "requirement": "Thống kê protocol và alerts theo thời gian đúng.",
+  "run_at": "2026-11-30T10:34:57+07:00",
+  "python": "3.10.11",
+  "input_sha256": "b0b028f393d7631f0fe6d445c5865cf89c8cfdad3fd999b5847891f5b9398056",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc13_protocol_time/input.jsonl --config TEST/BT4/tc13_protocol_time/config.json --alert-store output/tc13_alerts.db --alert-summary output/tc13_summary.json --show-alerts",
+    "python report.py --store output/tc13_alerts.db --config TEST/BT4/tc13_protocol_time/config.json",
+    "python report.py --store output/tc13_alerts.db --config TEST/BT4/tc13_protocol_time/config.json --bucket minute --from \"2026-11-15 09:10\" --to \"2026-11-15 09:10\""
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 9,
+  "total_checks": 9,
+  "input_lines": 7,
+  "alert_count": 6,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 6,
+      "actual": 6,
+      "passed": true
+    },
+    {
+      "field": "report.protocols",
+      "expected": [
+        {
+          "protocol": "TCP",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "protocol": "UDP",
+          "alerts": 2,
+          "events": 3
+        },
+        {
+          "protocol": "IP",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "actual": [
+        {
+          "protocol": "TCP",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "protocol": "UDP",
+          "alerts": 2,
+          "events": 3
+        },
+        {
+          "protocol": "IP",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "report.application_protocols",
+      "expected": [
+        {
+          "protocol": "DNS",
+          "alerts": 2,
+          "events": 3
+        },
+        {
+          "protocol": "HTTP",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "protocol": "SMTP",
+          "alerts": 1,
+          "events": 1
+        },
+        {
+          "protocol": "unknown",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "actual": [
+        {
+          "protocol": "DNS",
+          "alerts": 2,
+          "events": 3
+        },
+        {
+          "protocol": "HTTP",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "protocol": "SMTP",
+          "alerts": 1,
+          "events": 1
+        },
+        {
+          "protocol": "unknown",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "report.timeline.bucket",
+      "expected": "hour",
+      "actual": "hour",
+      "passed": true
+    },
+    {
+      "field": "report.timeline.buckets",
+      "expected": [
+        {
+          "start": "2026-11-15T08:00+00:00",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "start": "2026-11-15T09:00+00:00",
+          "alerts": 3,
+          "events": 4
+        },
+        {
+          "start": "2026-11-15T11:00+00:00",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "actual": [
+        {
+          "start": "2026-11-15T08:00+00:00",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "start": "2026-11-15T09:00+00:00",
+          "alerts": 3,
+          "events": 4
+        },
+        {
+          "start": "2026-11-15T11:00+00:00",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "queries.by_minute.timeline.bucket",
+      "expected": "minute",
+      "actual": "minute",
+      "passed": true
+    },
+    {
+      "field": "queries.by_minute.timeline.buckets",
+      "expected": [
+        {
+          "start": "2026-11-15T09:10+00:00",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "actual": [
+        {
+          "start": "2026-11-15T09:10+00:00",
+          "alerts": 2,
+          "events": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}
