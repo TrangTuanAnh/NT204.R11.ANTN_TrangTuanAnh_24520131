@@ -1,0 +1,219 @@
+{
+  "case": "tc12_top_n",
+  "requirement": "Xếp hạng Top-N SID và source/destination IP đúng.",
+  "run_at": "2026-11-30T10:34:56+07:00",
+  "python": "3.10.11",
+  "input_sha256": "10a1790bc60f940d5e0094665a412e15eb9918367fa094a28dd32f8b596a422b",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc12_top_n/input.jsonl --config TEST/BT4/tc12_top_n/config.json --alert-store output/tc12_alerts.db --alert-summary output/tc12_summary.json --show-alerts",
+    "python report.py --store output/tc12_alerts.db --config TEST/BT4/tc12_top_n/config.json"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 10,
+  "total_checks": 10,
+  "input_lines": 21,
+  "alert_count": 8,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 8,
+      "actual": 8,
+      "passed": true
+    },
+    {
+      "field": "report.overview.total_alerts",
+      "expected": 8,
+      "actual": 8,
+      "passed": true
+    },
+    {
+      "field": "report.overview.total_events",
+      "expected": 21,
+      "actual": 21,
+      "passed": true
+    },
+    {
+      "field": "report.top_sids",
+      "expected": [
+        {
+          "sid": 1200001,
+          "alerts": 3,
+          "events": 3,
+          "msg": "Directory traversal detected",
+          "classtype": "web-application-attack"
+        },
+        {
+          "sid": 1200002,
+          "alerts": 2,
+          "events": 6,
+          "msg": "Directory traversal detected",
+          "classtype": "attempted-recon"
+        },
+        {
+          "sid": 1200003,
+          "alerts": 2,
+          "events": 2,
+          "msg": "Directory traversal detected",
+          "classtype": "attempted-recon"
+        }
+      ],
+      "actual": [
+        {
+          "sid": 1200001,
+          "alerts": 3,
+          "events": 3,
+          "msg": "Directory traversal detected",
+          "classtype": "web-application-attack"
+        },
+        {
+          "sid": 1200002,
+          "alerts": 2,
+          "events": 6,
+          "msg": "Directory traversal detected",
+          "classtype": "attempted-recon"
+        },
+        {
+          "sid": 1200003,
+          "alerts": 2,
+          "events": 2,
+          "msg": "Directory traversal detected",
+          "classtype": "attempted-recon"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "report.top_classtypes",
+      "expected": [
+        {
+          "classtype": "attempted-recon",
+          "alerts": 4,
+          "events": 8
+        },
+        {
+          "classtype": "web-application-attack",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "classtype": "trojan-activity",
+          "alerts": 1,
+          "events": 10
+        }
+      ],
+      "actual": [
+        {
+          "classtype": "attempted-recon",
+          "alerts": 4,
+          "events": 8
+        },
+        {
+          "classtype": "web-application-attack",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "classtype": "trojan-activity",
+          "alerts": 1,
+          "events": 10
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "report.top_source_ips",
+      "expected": [
+        {
+          "ip": "10.0.0.5",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "ip": "10.0.0.6",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "ip": "10.0.0.9",
+          "alerts": 1,
+          "events": 10
+        }
+      ],
+      "actual": [
+        {
+          "ip": "10.0.0.5",
+          "alerts": 3,
+          "events": 3
+        },
+        {
+          "ip": "10.0.0.6",
+          "alerts": 2,
+          "events": 2
+        },
+        {
+          "ip": "10.0.0.9",
+          "alerts": 1,
+          "events": 10
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "report.top_destination_ips",
+      "expected": [
+        {
+          "ip": "192.168.1.20",
+          "alerts": 5,
+          "events": 9
+        },
+        {
+          "ip": "192.168.1.50",
+          "alerts": 1,
+          "events": 10
+        },
+        {
+          "ip": "192.168.1.30",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "actual": [
+        {
+          "ip": "192.168.1.20",
+          "alerts": 5,
+          "events": 9
+        },
+        {
+          "ip": "192.168.1.50",
+          "alerts": 1,
+          "events": 10
+        },
+        {
+          "ip": "192.168.1.30",
+          "alerts": 1,
+          "events": 1
+        }
+      ],
+      "passed": true
+    },
+    {
+      "field": "dòng trong report.txt",
+      "expected": "Top SID: 1200001 (3) | Top source: 10.0.0.5 (3) | Top destination: 192.168.1.20 (5)",
+      "actual": "Top SID: 1200001 (3) | Top source: 10.0.0.5 (3) | Top destination: 192.168.1.20 (5)",
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}

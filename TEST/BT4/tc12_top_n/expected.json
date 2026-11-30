@@ -1,0 +1,87 @@
+{
+  "case": "tc12_top_n",
+  "requirement": "Xếp hạng Top-N SID và source/destination IP đúng.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 8,
+    "report.overview.total_alerts": 8,
+    "report.overview.total_events": 21,
+    "report.top_sids": [
+      {
+        "sid": 1200001,
+        "alerts": 3,
+        "events": 3,
+        "msg": "Directory traversal detected",
+        "classtype": "web-application-attack"
+      },
+      {
+        "sid": 1200002,
+        "alerts": 2,
+        "events": 6,
+        "msg": "Directory traversal detected",
+        "classtype": "attempted-recon"
+      },
+      {
+        "sid": 1200003,
+        "alerts": 2,
+        "events": 2,
+        "msg": "Directory traversal detected",
+        "classtype": "attempted-recon"
+      }
+    ],
+    "report.top_classtypes": [
+      {
+        "classtype": "attempted-recon",
+        "alerts": 4,
+        "events": 8
+      },
+      {
+        "classtype": "web-application-attack",
+        "alerts": 3,
+        "events": 3
+      },
+      {
+        "classtype": "trojan-activity",
+        "alerts": 1,
+        "events": 10
+      }
+    ],
+    "report.top_source_ips": [
+      {
+        "ip": "10.0.0.5",
+        "alerts": 3,
+        "events": 3
+      },
+      {
+        "ip": "10.0.0.6",
+        "alerts": 2,
+        "events": 2
+      },
+      {
+        "ip": "10.0.0.9",
+        "alerts": 1,
+        "events": 10
+      }
+    ],
+    "report.top_destination_ips": [
+      {
+        "ip": "192.168.1.20",
+        "alerts": 5,
+        "events": 9
+      },
+      {
+        "ip": "192.168.1.50",
+        "alerts": 1,
+        "events": 10
+      },
+      {
+        "ip": "192.168.1.30",
+        "alerts": 1,
+        "events": 1
+      }
+    ]
+  },
+  "report_text_lines": [
+    "Top SID: 1200001 (3) | Top source: 10.0.0.5 (3) | Top destination: 192.168.1.20 (5)"
+  ]
+}
