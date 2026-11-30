@@ -1,13 +1,14 @@
 # Kiểm thử mở rộng
 
-Thư mục này chứa các kiểm thử **ngoài danh sách ca bắt buộc của đề**. Kết quả các ca bắt buộc nằm riêng trong [BT1](../BT1/README.md), [BT2](../BT2/README.md) và [BT3](../BT3/README.md).
+Thư mục này chứa các kiểm thử **ngoài danh sách ca bắt buộc của đề**. Kết quả các ca bắt buộc nằm riêng trong [BT1](../BT1/README.md), [BT2](../BT2/README.md), [BT3](../BT3/README.md) và [BT4](../BT4/README.md).
 
 | Thư mục | Nội dung | Thuộc bài |
 | --- | --- | --- |
 | [live_capture](live_capture/README.md) | Bắt gói thật trên card Wi-Fi qua Npcap, ghi event có `source` là `live`. Cần máy có card mạng, chạy tay, không nằm trong pytest. | 1 |
 | [snort_community_rules](snort_community_rules/README.md) | Nạp nguyên bộ rule cộng đồng của Snort (`rules/community.rules`) để kiểm tra chương trình không dừng khi gặp rule ngoài phạm vi. Ca bổ sung **B1** của Bài tập 3. | 3 |
 | [mixed_traffic](mixed_traffic/README.md) | Hai bộ traffic tổng hợp khoảng 2.000 gói mỗi bộ (nhiều phiên xen kẽ, quét port, SYN flood, tấn công web) để kiểm tra khi có khối lượng thật. Kết quả mong đợi tính độc lập với chương trình. | 1, 2, 3 |
-| [modules](modules) | Kiểm thử pytest từng module, mỗi thư mục con ứng với một thư mục trong `src/`. | 1, 2, 3 |
+| [alert_report_traffic](alert_report_traffic/README.md) | Chạy bộ traffic lớn `scan_and_attack` từ PCAP tới báo cáo; đáp án lọc, gom và thống kê được tính độc lập với module Alert và Report, thử nhiều cấu hình. | 4 |
+| [modules](modules) | Kiểm thử pytest từng module, mỗi thư mục con ứng với một thư mục trong `src/`. | 1, 2, 3, 4 |
 
 ## Ca bổ sung B1 - bộ rule cộng đồng của Snort
 
@@ -23,14 +24,16 @@ Các bài kiểm thử đọc dữ liệu tổng hợp trong bộ nhớ hoặc P
 
 | Thư mục | Kiểm tra | Số test |
 | --- | --- | --- |
-| [modules/capture](modules/capture) | Đọc file event JSON Lines; bắt live có kiểm tra flow hết hạn định kỳ (bộ bắt gói giả) | 9 |
+| [modules/capture](modules/capture) | Đọc file event JSON Lines; bắt live có kiểm tra flow hết hạn định kỳ và giới hạn thời gian (bộ bắt gói giả) | 11 |
 | [modules/parser](modules/parser) | Phần parser bổ sung: payload, byte đệm Ethernet, nội dung thư SMTP | 7 |
 | [modules/decoder](modules/decoder) | URI/form, thực thể HTML, MIME, bảng mã, giới hạn kích thước | 35 |
 | [modules/preprocessor](modules/preprocessor) | Kiểm tra trường, chuẩn hóa, dữ liệu thiếu/chưa hỗ trợ, chính sách bỏ event | 71 |
 | [modules/flow](modules/flow) | Flow hai chiều, trạng thái TCP, thời gian chờ, thống kê, thông tin flow cho so khớp rule | 29 |
 | [modules/rules](modules/rules) | Đọc file rule, phân loại valid/invalid/unsupported, chỉ mục, báo cáo nạp rule | 172 |
 | [modules/detection](modules/detection) | So khớp header, flow, flags, dsize, content; đánh giá nhiều rule; Detection Event | 114 |
-| [modules/pipeline](modules/pipeline) | Nối các bước, cô lập lỗi, chương trình chính `main.py`, cấu hình | 52 |
+| [modules/pipeline](modules/pipeline) | Nối các bước, cô lập lỗi, chương trình chính `main.py`, cấu hình, nối cảnh báo | 71 |
+| [modules/alert](modules/alert) | Cấu hình, kiểm tra đầu vào, phân mức, lọc, gom theo cửa sổ, hai loại kho, dòng cảnh báo | 177 |
+| [modules/report](modules/report) | Đọc khoảng thời gian, thống kê, báo cáo chữ, chương trình `report.py` | 50 |
 
 ```powershell
 python -m pytest TEST/extra                  # toàn bộ phần mở rộng
