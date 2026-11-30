@@ -1,0 +1,13 @@
+{
+  "storage_type": "sqlite",
+  "received": 4,
+  "created": 2,
+  "aggregated": 0,
+  "filtered": 2,
+  "rejected": 0,
+  "partial": 0,
+  "filtered_by": {
+    "suppressed_sid": 2
+  },
+  "rejected_events": []
+}

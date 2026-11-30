@@ -1,0 +1,17 @@
+{
+  "case": "tc05_sid_filter",
+  "requirement": "SID bị suppression/filter không được lưu như alert thông thường.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 2,
+    "alerts.0.sid": 500001,
+    "alerts.1.sid": 500003,
+    "summary.created": 2,
+    "summary.filtered": 2,
+    "summary.filtered_by": {
+      "suppressed_sid": 2
+    },
+    "queries.suppressed_sid": []
+  },
+  "report_text_lines": []
+}

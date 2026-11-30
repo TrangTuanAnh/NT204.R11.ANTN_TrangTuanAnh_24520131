@@ -1,0 +1,78 @@
+{
+  "case": "tc05_sid_filter",
+  "requirement": "SID bị suppression/filter không được lưu như alert thông thường.",
+  "run_at": "2026-11-30T10:34:48+07:00",
+  "python": "3.10.11",
+  "input_sha256": "15ae0a035809dacdad4bb7dead8c72ed0c4b958c5457c1912b8877e585f4a2f2",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc05_sid_filter/input.jsonl --config TEST/BT4/tc05_sid_filter/config.json --alert-store output/tc05_alerts.db --alert-summary output/tc05_summary.json --show-alerts",
+    "python report.py --store output/tc05_alerts.db --config TEST/BT4/tc05_sid_filter/config.json",
+    "python report.py --store output/tc05_alerts.db --config TEST/BT4/tc05_sid_filter/config.json --list --sid 500002"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 9,
+  "total_checks": 9,
+  "input_lines": 4,
+  "alert_count": 2,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.sid",
+      "expected": 500001,
+      "actual": 500001,
+      "passed": true
+    },
+    {
+      "field": "alerts.1.sid",
+      "expected": 500003,
+      "actual": 500003,
+      "passed": true
+    },
+    {
+      "field": "summary.created",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "summary.filtered",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "field": "summary.filtered_by",
+      "expected": {
+        "suppressed_sid": 2
+      },
+      "actual": {
+        "suppressed_sid": 2
+      },
+      "passed": true
+    },
+    {
+      "field": "queries.suppressed_sid",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}
