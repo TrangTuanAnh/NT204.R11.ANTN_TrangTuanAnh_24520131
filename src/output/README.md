@@ -7,7 +7,8 @@ Module nhận dictionary từ `main.py` và ghi vào file. Nó không phân tíc
 ## Các file và cách dùng
 
 - `jsonl.py`: cài đặt lớp `JsonLinesWriter`.
-- `__init__.py`: xuất lại lớp để có thể import qua package.
+- `paths.py`: hàm `same_file(first, second)` cho biết hai đường dẫn có trỏ tới cùng một file không (kể cả hard link). `main.py` và `report.py` dùng hàm này để file kết quả không ghi đè lên file đầu vào hoặc kho cảnh báo.
+- `__init__.py`: xuất lại lớp `JsonLinesWriter` để có thể import qua package.
 
 ```python
 from src.output.jsonl import JsonLinesWriter
