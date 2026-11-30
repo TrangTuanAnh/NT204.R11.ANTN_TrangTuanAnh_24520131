@@ -1,0 +1,136 @@
+{
+  "title": "IDS SECURITY REPORT",
+  "period": {
+    "from": null,
+    "to": null,
+    "first_alert": "2026-11-15T08:00:00.000000+00:00",
+    "last_alert": "2026-11-15T08:00:08.000000+00:00",
+    "timezone": "+00:00"
+  },
+  "overview": {
+    "total_alerts": 9,
+    "total_events": 9,
+    "partial_alerts": 0
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 2,
+      "events": 2
+    },
+    "HIGH": {
+      "alerts": 4,
+      "events": 4
+    },
+    "MEDIUM": {
+      "alerts": 2,
+      "events": 2
+    },
+    "LOW": {
+      "alerts": 1,
+      "events": 1
+    }
+  },
+  "top_n": 5,
+  "top_sids": [
+    {
+      "sid": 200001,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 200002,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 200003,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 200004,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    },
+    {
+      "sid": 200005,
+      "alerts": 1,
+      "events": 1,
+      "msg": "Directory traversal detected",
+      "classtype": "web-application-attack"
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alerts": 5,
+      "events": 5
+    },
+    {
+      "classtype": "attempted-recon",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "classtype": "company-policy",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "classtype": "misc-activity",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "classtype": "unknown",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_source_ips": [
+    {
+      "ip": "10.0.0.5",
+      "alerts": 9,
+      "events": 9
+    }
+  ],
+  "top_destination_ips": [
+    {
+      "ip": "192.168.1.20",
+      "alerts": 9,
+      "events": 9
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "TCP",
+      "alerts": 9,
+      "events": 9
+    }
+  ],
+  "application_protocols": [
+    {
+      "protocol": "HTTP",
+      "alerts": 9,
+      "events": 9
+    }
+  ],
+  "timeline": {
+    "bucket": "hour",
+    "buckets": [
+      {
+        "start": "2026-11-15T08:00+00:00",
+        "alerts": 9,
+        "events": 9
+      }
+    ]
+  }
+}

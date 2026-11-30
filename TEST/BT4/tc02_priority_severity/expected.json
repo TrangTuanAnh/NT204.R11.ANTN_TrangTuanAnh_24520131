@@ -1,0 +1,27 @@
+{
+  "case": "tc02_priority_severity",
+  "requirement": "Ánh xạ đúng mức severity theo cấu hình.",
+  "checks": {
+    "exit_code": 0,
+    "alert_count": 9,
+    "alerts.0.severity": "CRITICAL",
+    "alerts.0.severity_source": "priority",
+    "alerts.1.severity": "HIGH",
+    "alerts.1.severity_source": "priority",
+    "alerts.2.severity": "HIGH",
+    "alerts.2.severity_source": "priority",
+    "alerts.3.severity": "LOW",
+    "alerts.3.severity_source": "priority",
+    "alerts.4.severity": "MEDIUM",
+    "alerts.4.severity_source": "default",
+    "alerts.5.severity": "HIGH",
+    "alerts.5.severity_source": "classtype",
+    "alerts.6.severity": "CRITICAL",
+    "alerts.6.severity_source": "classtype",
+    "alerts.7.severity": "MEDIUM",
+    "alerts.7.severity_source": "default",
+    "alerts.8.severity": "HIGH",
+    "alerts.8.severity_source": "priority"
+  },
+  "report_text_lines": []
+}

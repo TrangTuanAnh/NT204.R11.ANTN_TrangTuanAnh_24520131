@@ -1,0 +1,9 @@
+{
+  "severity_by_priority": {
+    "3": "HIGH"
+  },
+  "default_severity": "MEDIUM",
+  "classtype_priority": {
+    "company-policy": 1
+  }
+}

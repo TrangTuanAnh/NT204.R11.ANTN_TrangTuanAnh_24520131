@@ -1,0 +1,145 @@
+{
+  "case": "tc02_priority_severity",
+  "requirement": "Ánh xạ đúng mức severity theo cấu hình.",
+  "run_at": "2026-11-30T10:34:46+07:00",
+  "python": "3.10.11",
+  "input_sha256": "2c969edd0dee82d43dd681265303152a4961dfe7f0cf3e4cb9df816d640375dd",
+  "commands": [
+    "python main.py --detections TEST/BT4/tc02_priority_severity/input.jsonl --config TEST/BT4/tc02_priority_severity/config.json --alert-store output/tc02_alerts.db --alert-summary output/tc02_summary.json --show-alerts",
+    "python report.py --store output/tc02_alerts.db --config TEST/BT4/tc02_priority_severity/config.json"
+  ],
+  "exit_code": 0,
+  "passed": true,
+  "passed_checks": 21,
+  "total_checks": 21,
+  "input_lines": 9,
+  "alert_count": 9,
+  "checks": [
+    {
+      "field": "exit_code",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "field": "alert_count",
+      "expected": 9,
+      "actual": 9,
+      "passed": true
+    },
+    {
+      "field": "alerts.0.severity",
+      "expected": "CRITICAL",
+      "actual": "CRITICAL",
+      "passed": true
+    },
+    {
+      "field": "alerts.0.severity_source",
+      "expected": "priority",
+      "actual": "priority",
+      "passed": true
+    },
+    {
+      "field": "alerts.1.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "alerts.1.severity_source",
+      "expected": "priority",
+      "actual": "priority",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "alerts.2.severity_source",
+      "expected": "priority",
+      "actual": "priority",
+      "passed": true
+    },
+    {
+      "field": "alerts.3.severity",
+      "expected": "LOW",
+      "actual": "LOW",
+      "passed": true
+    },
+    {
+      "field": "alerts.3.severity_source",
+      "expected": "priority",
+      "actual": "priority",
+      "passed": true
+    },
+    {
+      "field": "alerts.4.severity",
+      "expected": "MEDIUM",
+      "actual": "MEDIUM",
+      "passed": true
+    },
+    {
+      "field": "alerts.4.severity_source",
+      "expected": "default",
+      "actual": "default",
+      "passed": true
+    },
+    {
+      "field": "alerts.5.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "alerts.5.severity_source",
+      "expected": "classtype",
+      "actual": "classtype",
+      "passed": true
+    },
+    {
+      "field": "alerts.6.severity",
+      "expected": "CRITICAL",
+      "actual": "CRITICAL",
+      "passed": true
+    },
+    {
+      "field": "alerts.6.severity_source",
+      "expected": "classtype",
+      "actual": "classtype",
+      "passed": true
+    },
+    {
+      "field": "alerts.7.severity",
+      "expected": "MEDIUM",
+      "actual": "MEDIUM",
+      "passed": true
+    },
+    {
+      "field": "alerts.7.severity_source",
+      "expected": "default",
+      "actual": "default",
+      "passed": true
+    },
+    {
+      "field": "alerts.8.severity",
+      "expected": "HIGH",
+      "actual": "HIGH",
+      "passed": true
+    },
+    {
+      "field": "alerts.8.severity_source",
+      "expected": "priority",
+      "actual": "priority",
+      "passed": true
+    },
+    {
+      "field": "báo cáo khớp dữ liệu trong kho",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    }
+  ]
+}
