@@ -35,19 +35,19 @@ def decode_http(application: dict[str, Any], payload: bytes | None, limit: int,
     return result
 
 
-def decode_percent(text: str, report: DecodeReport, label: str) -> str:
+def decode_percent(text: str, report: DecodeReport, label: str, charset: str | None = None) -> str:
     """Giải mã một lượt các chuỗi %XX, ví dụ "%27%20OR%201%3D1" thành "' OR 1=1".
 
-    Chuỗi % sai dạng được giữ nguyên và ghi lỗi. Byte giải mã ra được đọc theo UTF-8.
+    Chuỗi % sai dạng được giữ nguyên và ghi lỗi. Byte giải mã ra được đọc theo charset hoặc UTF-8.
     """
     if _BAD_PERCENT.search(text):
         report.add_error(f"{label}: có dấu % không đúng dạng %XX, giữ nguyên")
-    decoded = decode_text(unquote_to_bytes(text), "utf-8", report, label)
+    decoded = decode_text(unquote_to_bytes(text), charset or "utf-8", report, label)
     report.add_result()
     return decoded
 
 
-def decode_form(text: str, report: DecodeReport, label: str) -> list[list[str]]:
+def decode_form(text: str, report: DecodeReport, label: str, charset: str | None = None) -> list[list[str]]:
     """Tách chuỗi dạng "a=1&b=2" thành danh sách [tên, giá trị] đã giải mã.
 
     Giữ đúng thứ tự, tên lặp lại và giá trị rỗng. Theo quy ước của form HTML,
@@ -59,10 +59,45 @@ def decode_form(text: str, report: DecodeReport, label: str) -> list[list[str]]:
             continue
         name, _, value = item.partition("=")
         pairs.append([
-            decode_percent(name.replace("+", " "), report, label),
-            decode_percent(value.replace("+", " "), report, label),
+            decode_percent(name.replace("+", " "), report, label, charset),
+            decode_percent(value.replace("+", " "), report, label, charset),
         ])
     return pairs
+
+
+def _decode_form_bytes(body: bytes, charset: str | None, report: DecodeReport, label: str) -> list[list[str]]:
+    """Giải mã form trực tiếp từ byte gốc để các chuỗi %XX dùng đúng bảng mã của Content-Type."""
+    pairs = []
+    for item in body.split(b"&") if body else []:
+        if not item:
+            continue
+        name, _, value = item.partition(b"=")
+        pairs.append([
+            _decode_percent_bytes(name.replace(b"+", b" "), charset, report, label),
+            _decode_percent_bytes(value.replace(b"+", b" "), charset, report, label),
+        ])
+    return pairs
+
+
+def _decode_percent_bytes(data: bytes, charset: str | None, report: DecodeReport, label: str) -> str:
+    """Giải mã một phần byte có chứa %XX rồi đổi sang chữ theo bảng mã đã chọn."""
+    text = data.decode("latin-1")
+    if _BAD_PERCENT.search(text):
+        report.add_error(f"{label}: có dấu % không đúng dạng %XX, giữ nguyên")
+    raw = bytearray()
+    index = 0
+    while index < len(data):
+        if data[index] == 37 and index + 2 < len(data):
+            hex_part = data[index + 1:index + 3]
+            if all(48 <= b <= 57 or 65 <= b <= 70 or 97 <= b <= 102 for b in hex_part):
+                raw.append(int(hex_part, 16))
+                index += 3
+                continue
+        raw.append(data[index])
+        index += 1
+    decoded = decode_text(bytes(raw), charset or "utf-8", report, label)
+    report.add_result()
+    return decoded
 
 
 def parse_content_type(value: str | None) -> tuple[str | None, str | None]:
@@ -127,12 +162,14 @@ def _decode_body(body: bytes, headers: dict[str, str],
         report.add_error(f"Body HTTP được nén bằng '{encoding}', chưa hỗ trợ giải nén")
         return None, []
     media_type, charset = parse_content_type(headers.get("content-type"))
+    errors_before = len(report.errors)
     text = decode_text(body, charset, report, "Body HTTP")
     report.add_result()
     if "chunked" in headers.get("transfer-encoding", "").lower():
         report.add_error("Body HTTP gửi theo từng khúc (chunked), chưa ghép các khúc lại")
     if media_type == FORM_TYPE:
-        return text, decode_form(text, report, "Form")
+        form_charset = "utf-8" if len(report.errors) > errors_before else charset
+        return text, _decode_form_bytes(body, form_charset, report, "Form")
     if media_type is None or media_type.startswith("text/") or media_type in _HTML_TEXT_TYPES:
         text = html.unescape(text)
     return text, []

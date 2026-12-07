@@ -43,6 +43,14 @@ def test_form_keeps_order_duplicates_and_empty_values(make_event):
     assert event["decoded"]["body"] == body
 
 
+def test_form_uses_declared_charset(make_event):
+    payload = b"POST / HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded; charset=latin-1\r\n\r\nname=Caf%E9"
+    event = decode(http(make_event, headers={"Content-Type": "application/x-www-form-urlencoded; charset=latin-1"}),
+                   payload)
+    assert event["decoded"]["form"] == [["name", "Café"]]
+    assert event["decode_status"] == "ok"
+
+
 def test_bad_percent_sequence_is_kept_and_reported(make_event):
     event = decode(http(make_event, uri="/%ZZ%4"))
     assert event["decoded"]["uri"] == "/%ZZ%4"
