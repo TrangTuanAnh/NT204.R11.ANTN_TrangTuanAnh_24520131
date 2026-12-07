@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scapy.all import ARP, Ether, IP, TCP, UDP, Raw
+from scapy.all import ARP, DNS, DNSQR, DNSRRMX, DNSRRSOA, DNSRRSRV, Ether, IP, Raw, TCP, UDP
 
 from src.parser import extract_payload, parse_packet
 
@@ -68,3 +68,41 @@ def test_length_error_does_not_stop_parser():
 
     event = parse_packet(BrokenLength(), 1, 1.0, "pcap")
     assert event["captured_length"] is None and event["status"] == "malformed"
+
+
+def test_dns_mx_soa_and_srv_answers_are_parsed():
+    mx_packet = (ETHERNET / IP(src="1.1.1.1", dst="192.0.2.1") / UDP(sport=53, dport=5353)
+                 / DNS(id=1, qr=1, qd=DNSQR(qname="example.test", qtype="MX"),
+                       an=DNSRRMX(rrname="example.test", type="MX", preference=10, exchange="mail.example.test")))
+    soa_packet = (ETHERNET / IP(src="1.1.1.1", dst="192.0.2.1") / UDP(sport=53, dport=5353)
+                  / DNS(id=2, qr=1, qd=DNSQR(qname="example.test", qtype="SOA"),
+                        an=DNSRRSOA(rrname="example.test", type="SOA", mname="ns1.example.test",
+                                    rname="host.example.test")))
+    srv_packet = (ETHERNET / IP(src="1.1.1.1", dst="192.0.2.1") / UDP(sport=53, dport=5353)
+                  / DNS(id=3, qr=1, qd=DNSQR(qname="example.test", qtype="SRV"),
+                        an=DNSRRSRV(rrname="example.test", type="SRV", priority=5, weight=10, port=443,
+                                    target="app.example.test")))
+
+    mx_event = parse_packet(mx_packet, 1, 1.0, "pcap")
+    soa_event = parse_packet(soa_packet, 2, 1.0, "pcap")
+    srv_event = parse_packet(srv_packet, 3, 1.0, "pcap")
+
+    assert mx_event["status"] == "ok"
+    assert mx_event["application"]["answers"] == [{"name": "example.test", "type": 15, "data": "10 mail.example.test"}]
+    assert soa_event["status"] == "ok"
+    assert soa_event["application"]["answers"] == [
+        {"name": "example.test", "type": 6, "data": "ns1.example.test host.example.test"}
+    ]
+    assert srv_event["status"] == "ok"
+    assert srv_event["application"]["answers"] == [
+        {"name": "example.test", "type": 33, "data": "5 10 443 app.example.test"}
+    ]
+
+
+def test_dns_invalid_mx_length_is_marked_malformed():
+    # Header khai báo 1 answer kiểu MX (type=15) nhưng rdlength=1, quá ngắn cho preference + tên miền.
+    wire = (b"\x00\x01\x81\x80\x00\x00\x00\x01\x00\x00\x00\x00"
+            b"\x01a\x00\x00\x0f\x00\x01\x00\x00\x00\x3c\x00\x01\x00")
+    packet = ETHERNET / IP(src="1.1.1.1", dst="192.0.2.1") / UDP(sport=53, dport=5353) / Raw(wire)
+    event = parse_packet(packet, 1, 1.0, "pcap")
+    assert event["status"] == "malformed"

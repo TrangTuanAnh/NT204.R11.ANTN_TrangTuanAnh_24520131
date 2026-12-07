@@ -370,10 +370,28 @@ def _validate_dns_wire(wire: bytes) -> None:
             if record_type in (2, 5, 12):
                 if _dns_name_end(wire, offset) != end:
                     raise ValueError('Do dai ten trong ban ghi DNS khong hop le')
+            elif record_type == 15:
+                if data_length < 3 or _dns_name_end(wire, offset + 2) != end:
+                    raise ValueError('Do dai ban ghi DNS MX khong hop le')
+            elif record_type == 6:
+                pos = _dns_name_end(wire, offset)
+                pos = _dns_name_end(wire, pos)
+                if pos + 20 != end:
+                    raise ValueError('Do dai ban ghi DNS SOA khong hop le')
+            elif record_type == 33:
+                if data_length < 7 or _dns_name_end(wire, offset + 6) != end:
+                    raise ValueError('Do dai ban ghi DNS SRV khong hop le')
             offset = end
 
 
-def _dns_records(section: Any, expected: int) -> list[Packet]:
+def _is_dns_record(current: Any, is_question: bool) -> bool:
+    """Bản ghi DNS thuộc phần câu hỏi hay phần trả lời (gồm cả MX, SOA, SRV, OPT, DNSSEC)."""
+    if is_question:
+        return isinstance(current, DNSQR)
+    return isinstance(current, Packet) and hasattr(current, "rrname") and hasattr(current, "type")
+
+
+def _dns_records(section: Any, expected: int, is_question: bool = False) -> list[Packet]:
     """Lấy đúng số bản ghi Scapy; báo thiếu nếu ít hơn số header khai báo."""
     if isinstance(section, list):
         records = list(section)
@@ -381,7 +399,7 @@ def _dns_records(section: Any, expected: int) -> list[Packet]:
         records = []
         current = section
         for _ in range(expected):
-            if not isinstance(current, (DNSQR, DNSRR)):
+            if not _is_dns_record(current, is_question):
                 break
             records.append(current)
             current = current.payload
@@ -390,21 +408,34 @@ def _dns_records(section: Any, expected: int) -> list[Packet]:
     return records
 
 
+def _dns_record_data(record: Packet) -> str:
+    """Chuyển dữ liệu của một bản ghi trả lời DNS thành chuỗi dễ đọc."""
+    if hasattr(record, "rdata"):
+        return text_value(record.rdata)
+    if hasattr(record, "exchange"):
+        return f"{record.preference} {text_value(record.exchange)}"
+    if hasattr(record, "mname"):
+        return f"{text_value(record.mname)} {text_value(record.rname)}"
+    if hasattr(record, "target"):
+        return f"{record.priority} {record.weight} {record.port} {text_value(record.target)}"
+    return ""
+
+
 def _parse_dns(wire: bytes) -> dict[str, Any]:
     """Kiểm tra thông điệp DNS rồi trả ID, cờ phản hồi, câu hỏi và answer."""
     _validate_dns_wire(wire)
     dns = DNS(wire)
     questions = []
-    for current in _dns_records(dns.qd, int(dns.qdcount or 0)):
+    for current in _dns_records(dns.qd, int(dns.qdcount or 0), is_question=True):
         questions.append({"name": text_value(current.qname), "type": current.qtype})
 
     answers = []
-    for current in _dns_records(dns.an, int(dns.ancount or 0)):
+    for current in _dns_records(dns.an, int(dns.ancount or 0), is_question=False):
         answers.append(
             {
                 "name": text_value(current.rrname),
                 "type": current.type,
-                "data": text_value(current.rdata),
+                "data": _dns_record_data(current),
             }
         )
     return {
