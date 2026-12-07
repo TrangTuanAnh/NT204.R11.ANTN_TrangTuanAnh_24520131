@@ -251,6 +251,24 @@ def test_contents_must_be_found_together_in_one_buffer(make_event):
     assert verdict(rule, event, payload=b"GET /%2e%2e/x HTTP/1.1\r\n\r\n") == NO_MATCH
 
 
+def test_negated_content_checks_both_raw_and_decoded_buffers(make_event):
+    event = http_event(make_event, uri="/%61dmin")
+    event["decoded"] = {"uri": "/admin", "body": None}
+    raw = b"GET /%61dmin HTTP/1.1\r\nHost: a.test\r\n\r\n"
+    assert verdict(make_rule('content:"GET"; content:!"admin";'), event, payload=raw) == NO_MATCH
+    assert verdict(make_rule('content:"GET"; content:!"admin"; within:20;'), event, payload=raw) == NO_MATCH
+
+    encoded_event = http_event(make_event, uri="/%2e%2e/%61dmin")
+    encoded_event["decoded"] = {"uri": "/../admin", "body": None}
+    encoded_raw = b"GET /%2e%2e/%61dmin HTTP/1.1\r\nHost: a.test\r\n\r\n"
+    assert verdict(make_rule('content:"%2e%2e"; content:!"admin";'), encoded_event, payload=encoded_raw) == NO_MATCH
+
+    safe_event = http_event(make_event, uri="/%2e%2e/ok")
+    safe_event["decoded"] = {"uri": "/../ok", "body": None}
+    safe_raw = b"GET /%2e%2e/ok HTTP/1.1\r\nHost: a.test\r\n\r\n"
+    assert verdict(make_rule('content:"%2e%2e"; content:!"admin";'), safe_event, payload=safe_raw) == MATCH
+
+
 def test_event_from_file_is_searched_in_application_data(make_event):
     event = http_event(make_event, uri="/login", body="user=admin")
     assert verdict(make_rule('content:"GET /login";'), event) == MATCH

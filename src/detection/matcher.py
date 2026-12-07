@@ -95,12 +95,41 @@ def match_rule(rule: Rule, packet: PacketView) -> MatchResult:
         matched["dsize"] = packet.payload_size
     if not rule.contents:
         return MatchResult(MATCH, rule.sid, matched=matched)
-    for buffer in packet.buffers:
+    buffers = packet.buffers
+    if len(buffers) > 1 and any(content.negated for content in rule.contents):
+        if _negation_violated(rule.contents, buffers):
+            return MatchResult(NO_MATCH, rule.sid, CONTENT, reached_content=True)
+    for buffer in buffers:
         found = find_contents(rule.contents, buffer.data, buffer.lowered)
         if found is not None:
             matched.update(buffer=buffer.name, contents=found)
             return MatchResult(MATCH, rule.sid, reached_content=True, matched=matched)
     return MatchResult(NO_MATCH, rule.sid, CONTENT, reached_content=True)
+
+
+def _negation_violated(contents: tuple[ContentOption, ...], buffers: list[_Buffer]) -> bool:
+    """Kiểm tra điều kiện content phủ định có bị vi phạm trên bất kỳ vùng dữ liệu nào không.
+
+    Khi tìm trên cả byte gốc lẫn dữ liệu đã giải mã, chuỗi bị cấm xuất hiện ở
+    bất kỳ vùng nào đều không được tính là khớp, tránh lách qua mã hóa.
+    """
+    for content in contents:
+        if not content.negated or content.is_relative:
+            continue
+        pattern = content.pattern.lower() if content.nocase else content.pattern
+        for buffer in buffers:
+            text = buffer.lowered if content.nocase else buffer.data
+            start, end = _search_window(content, 0, len(buffer.data))
+            if text.find(pattern, start, end) != -1:
+                return True
+    positive = tuple(content for content in contents if not content.negated)
+    if not positive:
+        return False
+    for buffer in buffers:
+        if (find_contents(positive, buffer.data, buffer.lowered) is not None
+                and find_contents(contents, buffer.data, buffer.lowered) is None):
+            return True
+    return False
 
 
 def flow_fits(option: FlowOption, flow: dict[str, Any] | None) -> bool:
