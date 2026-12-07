@@ -186,12 +186,18 @@ def find_contents(contents: tuple[ContentOption, ...], data: bytes, lowered: byt
     lại thử chỗ xuất hiện tiếp theo của content trước.
     """
     steps = 0
+    max_steps = max(_MAX_SEARCH_STEPS, len(data) * 2)
+    failed: set[tuple[int, int]] = set()
+    need_cursor = [_cursor_is_used(contents, index) for index in range(len(contents))]
 
     def search(index: int, cursor: int) -> list[dict[str, Any]] | None:
         """Tìm content thứ index; cursor là vị trí ngay sau chuỗi vừa tìm thấy trước đó."""
         nonlocal steps
         if index == len(contents):
             return []
+        state = (index, cursor)
+        if state in failed:
+            return None
         content = contents[index]
         text = lowered if content.nocase else data
         pattern = content.pattern.lower() if content.nocase else content.pattern
@@ -199,18 +205,36 @@ def find_contents(contents: tuple[ContentOption, ...], data: bytes, lowered: byt
         position = text.find(pattern, start, end)
         if content.negated:
             if position != -1:
+                failed.add(state)
                 return None
             rest = search(index + 1, cursor)
-            return None if rest is None else [_found(content, None)] + rest
-        while position != -1 and steps < _MAX_SEARCH_STEPS:
+            if rest is None:
+                failed.add(state)
+                return None
+            return [_found(content, None)] + rest
+        while position != -1 and steps < max_steps:
             steps += 1
             rest = search(index + 1, position + len(pattern))
             if rest is not None:
                 return [_found(content, position)] + rest
+            # Các content phía sau không phụ thuộc vị trí chuỗi này thì không cần thử lại chỗ xuất hiện khác.
+            if not need_cursor[index]:
+                break
             position = text.find(pattern, position + 1, end)
+        failed.add(state)
         return None
 
     return search(0, 0)
+
+
+def _cursor_is_used(contents: tuple[ContentOption, ...], index: int) -> bool:
+    """Các content đứng sau có dùng tới vị trí kết thúc của content tại index không."""
+    for later in contents[index + 1:]:
+        if later.is_relative:
+            return True
+        if not later.negated:
+            return False
+    return False
 
 
 def _search_window(content: ContentOption, cursor: int, size: int) -> tuple[int, int]:

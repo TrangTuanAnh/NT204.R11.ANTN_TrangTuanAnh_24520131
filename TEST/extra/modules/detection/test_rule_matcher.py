@@ -213,6 +213,15 @@ def test_repeated_data_cannot_make_the_search_run_forever():
     assert find_contents(rule.contents, b"a" * 3000, b"a" * 3000) is None
 
 
+def test_long_repeated_prefix_still_matches_late_relative_content():
+    rule = make_rule('content:"a"; content:"b"; within:1;')
+    data = b"a" * 10005 + b"b"
+    assert find_contents(rule.contents, data, data) == [
+        {"content": "a", "position": 10004, "nocase": False, "negated": False},
+        {"content": "b", "position": 10005, "nocase": False, "negated": False},
+    ]
+
+
 def test_rule_with_content_does_not_match_packet_without_data(make_event):
     result = match_rule(make_rule('content:"GET";'), PacketView(make_event(), None, b""))
     assert (result.verdict, result.failed_at, result.reached_content) == (NO_MATCH, CONTENT, True)
