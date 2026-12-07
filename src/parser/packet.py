@@ -152,9 +152,8 @@ def _parse_application(event: dict[str, Any], packet: Packet, payload: bytes) ->
         event["application"] = _parse_http(text)
         event["status"] = "ok"
         headers = {k.lower(): v for k, v in event['application']['headers'].items()}
-        separator = b'\r\n\r\n' if b'\r\n\r\n' in payload else b'\n\n'
-        body = payload.partition(separator)[2]
-        incomplete = separator not in payload
+        _, separator, body = _split_head_body(payload, b'\r\n\r\n', b'\n\n')
+        incomplete = not separator
         if 'content-length' in headers:
             length = int(headers['content-length'])
             if length < 0:
@@ -210,16 +209,26 @@ def _looks_like_http(text: str) -> bool:
     )
 
 
+def _split_head_body(data: Any, crlf: Any, lf: Any) -> tuple[Any, Any, Any]:
+    """Tách phần đầu và phần thân theo dấu dòng trống xuất hiện sớm nhất."""
+    first = data.find(crlf)
+    second = data.find(lf)
+    if second != -1 and (first == -1 or second < first):
+        return data.partition(lf)
+    if first != -1:
+        return data.partition(crlf)
+    empty = b"" if isinstance(data, bytes) else ""
+    return data, empty, empty
+
+
 def _parse_http(text: str) -> dict[str, Any]:
     """Tách dòng đầu, header và body của một thông điệp HTTP."""
-    head, _, body = text.partition("\r\n\r\n")
-    if not _:
-        head, _, body = text.partition("\n\n")
+    head, _, body = _split_head_body(text, "\r\n\r\n", "\n\n")
     lines = head.splitlines()
     first = lines[0] if lines else ""
     headers = _parse_headers(lines[1:])
     if first.startswith("HTTP/"):
-        parts = first.split(" ", 2)
+        parts = first.split(None, 2)
         return {
             "protocol": "HTTP",
             "message_type": "response",
@@ -229,7 +238,7 @@ def _parse_http(text: str) -> dict[str, Any]:
             "headers": headers,
             "body": body,
         }
-    parts = first.split(" ", 2)
+    parts = first.split(None, 2)
     return {
         "protocol": "HTTP",
         "message_type": "request",
@@ -253,9 +262,18 @@ def _parse_headers(lines: list[str]) -> dict[str, str]:
 
 def _looks_like_smtp(text: str, ports: set[int | None]) -> bool:
     """Kiểm tra payload có dạng lệnh hoặc phản hồi SMTP được hỗ trợ không."""
-    return bool(re.match(r'^(?:EHLO |HELO |MAIL FROM:|RCPT TO:)', text, re.IGNORECASE)) or (
-        bool(ports & SMTP_PORTS) and bool(re.match(r'^[2-5]\d{2}[ -][\x20-\x7e]*\r?\n', text))
-    )
+    if re.match(r'^(?:EHLO |HELO |MAIL FROM:|RCPT TO:)', text, re.IGNORECASE):
+        return True
+    if not (ports & SMTP_PORTS):
+        return False
+    if re.match(r'^[2-5]\d{2}[ -][\x20-\x7e]*\r?\n', text):
+        return True
+    if re.match(r'^(?:QUIT|RSET|NOOP|STARTTLS)(?:\r?\n|$)', text, re.IGNORECASE):
+        return True
+    if re.match(r'^AUTH\s+\S+', text, re.IGNORECASE):
+        return True
+    # Lệnh DATA đứng riêng một gói là command; nếu kèm header thư phía sau thì xử lý như mail data.
+    return bool(re.match(r'^DATA\r?\n?$', text, re.IGNORECASE))
 
 
 def _parse_smtp(text: str) -> dict[str, Any]:
@@ -295,10 +313,10 @@ def _parse_mail_data(text: str) -> dict[str, Any]:
     nối lại để không mất thông tin như boundary của thư nhiều phần.
     """
     content = _strip_data_command(text)
-    head, separator, body = content.partition("\r\n\r\n")
-    if not separator:
-        head, _, body = content.partition("\n\n")
-    if body.endswith("\r\n.\r\n"):
+    head, _, body = _split_head_body(content, "\r\n\r\n", "\n\n")
+    if body == ".\r\n":
+        body = ""
+    elif body.endswith("\r\n.\r\n"):
         body = body[:-3]
     lines: list[str] = []
     for line in head.splitlines():

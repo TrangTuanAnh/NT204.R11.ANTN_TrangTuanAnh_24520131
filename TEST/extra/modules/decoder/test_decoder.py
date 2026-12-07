@@ -88,6 +88,13 @@ def test_declared_charset_is_used(make_event):
     assert event["decode_status"] == "ok"
 
 
+def test_http_lf_separator_keeps_crlf_inside_body(make_event):
+    payload = b"POST /x HTTP/1.1\nContent-Type: text/plain\n\npart1\r\n\r\n123"
+    event = decode(http(make_event, headers={"Content-Type": "text/plain"}), payload)
+    assert event["decoded"]["body"] == "part1\r\n\r\n123"
+    assert event["decode_status"] == "ok"
+
+
 def test_unknown_charset_falls_back_to_utf8(make_event):
     event = decode(http(make_event, headers={"Content-Type": "text/plain; charset=x-unknown"}, body="xin chào"))
     assert event["decoded"]["body"] == "xin chào"

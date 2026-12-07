@@ -106,3 +106,25 @@ def test_dns_invalid_mx_length_is_marked_malformed():
     packet = ETHERNET / IP(src="1.1.1.1", dst="192.0.2.1") / UDP(sport=53, dport=5353) / Raw(wire)
     event = parse_packet(packet, 1, 1.0, "pcap")
     assert event["status"] == "malformed"
+
+
+def test_http_lf_header_split_and_multiple_spaces():
+    payload = b"GET  /admin HTTP/1.1\nHost: a.test\nContent-Length: 12\n\npart1\r\n\r\n123"
+    packet = ETHERNET / IP(src="192.0.2.1", dst="192.0.2.2") / TCP(sport=40000, dport=80, flags="PA") / Raw(payload)
+    event = parse_packet(packet, 1, 1.0, "pcap")
+    application = event["application"]
+    assert event["status"] == "ok"
+    assert (application["method"], application["uri"], application["version"]) == ("GET", "/admin", "HTTP/1.1")
+    assert application["headers"] == {"Host": "a.test", "Content-Length": "12"}
+    assert application["body"] == "part1\r\n\r\n123"
+
+
+def test_smtp_empty_body_and_standalone_commands():
+    empty_mail = parse_packet(smtp_packet(b"From: a@b\r\nSubject: Hi\r\n\r\n.\r\n"), 1, 1.0, "pcap")
+    assert empty_mail["status"] == "ok"
+    assert empty_mail["application"]["body"] == ""
+
+    data_cmd = parse_packet(smtp_packet(b"DATA\r\n"), 2, 1.0, "pcap")
+    quit_cmd = parse_packet(smtp_packet(b"QUIT\r\n"), 3, 1.0, "pcap")
+    assert data_cmd["application"] == {"protocol": "SMTP", "message_type": "command", "command": "DATA", "argument": None}
+    assert quit_cmd["application"] == {"protocol": "SMTP", "message_type": "command", "command": "QUIT", "argument": None}

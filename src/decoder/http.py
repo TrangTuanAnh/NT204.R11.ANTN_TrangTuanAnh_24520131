@@ -101,10 +101,12 @@ def _body_bytes(application: dict[str, Any], payload: bytes | None, limit: int,
     đọc từ file không có byte gốc thì dùng trường body dạng chữ của parser.
     """
     if payload is not None:
-        for separator in (b"\r\n\r\n", b"\n\n"):
-            _, found, body = payload.partition(separator)
-            if found:
-                return body
+        crlf = payload.find(b"\r\n\r\n")
+        lf = payload.find(b"\n\n")
+        if lf != -1 and (crlf == -1 or lf < crlf):
+            return payload[lf + 2:]
+        if crlf != -1:
+            return payload[crlf + 4:]
         return None  # chưa thấy hết phần header nên chưa có body
     body = application.get("body")
     if isinstance(body, str):
