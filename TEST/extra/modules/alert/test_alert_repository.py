@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -139,6 +140,8 @@ def test_sqlite_flush_makes_alerts_visible_to_other_readers(tmp_path):
     ({}, None, None, ("sqlite", Path("output/alerts.db"))),
     ({"alert_storage_type": "jsonl"}, None, None, ("jsonl", Path("output/alerts.jsonl"))),
     ({"alert_storage_path": "a/b.db"}, None, None, ("sqlite", Path("a/b.db"))),
+    ({"alert_storage_path": "a/b.jsonl"}, None, None, ("jsonl", Path("a/b.jsonl"))),
+    ({"alert_storage_path": "a/b.db"}, None, "jsonl", ("jsonl", Path("output/alerts.jsonl"))),
     ({}, "x.jsonl", None, ("jsonl", Path("x.jsonl"))),
     ({"alert_storage_type": "jsonl"}, "x.sqlite", None, ("sqlite", Path("x.sqlite"))),
     ({"alert_storage_type": "jsonl"}, "x.data", None, ("jsonl", Path("x.data"))),
@@ -147,3 +150,16 @@ def test_sqlite_flush_makes_alerts_visible_to_other_readers(tmp_path):
 ])
 def test_storage_choice(config, path, kind, expected):
     assert storage_for(Config(**config), path, kind) == expected
+
+
+def test_jsonl_accepts_utf8_bom_and_skips_inconsistent_records(tmp_path):
+    path = tmp_path / "alerts.jsonl"
+    valid_row = json.dumps(alert(10, alert_id="A000001").to_dict())
+    bad_range = json.dumps(Alert(alert_id="A000002", sid=1, src_ip="10.0.0.1", dst_ip="10.0.0.2",
+                                 first_seen=20.0, last_seen=10.0).to_dict())
+    bad_reasons = json.dumps({**alert(30, alert_id="A000003").to_dict(), "reasons": "loi"})
+    path.write_bytes(b"\xef\xbb\xbf" + f"{valid_row}\n{bad_range}\n{bad_reasons}\n".encode("utf-8"))
+    with open_repository("jsonl", path, read_only=True) as repository:
+        items = repository.query()
+        assert [item.alert_id for item in items] == ["A000001"]
+        assert len(repository.warnings) == 2

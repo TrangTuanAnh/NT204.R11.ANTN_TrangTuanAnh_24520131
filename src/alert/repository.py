@@ -217,7 +217,7 @@ class JsonLinesAlertRepository(AlertRepository):
                 if not line.strip():
                     continue
                 try:
-                    alert = Alert.from_dict(json.loads(line.decode("utf-8")))
+                    alert = Alert.from_dict(json.loads(line.decode("utf-8-sig")))
                 except (ValueError, TypeError) as exc:
                     if number not in self._broken_lines:
                         self._broken_lines.add(number)
@@ -275,14 +275,22 @@ def storage_for(config: Config, path: str | Path | None = None, storage_type: st
     """Chọn (loại kho, đường dẫn) từ cấu hình và các tùy chọn dòng lệnh.
 
     Đường dẫn trên dòng lệnh được ưu tiên; khi đó loại kho đoán theo đuôi file
-    (.db, .sqlite, .jsonl) nếu không chỉ định loại. Không có đường dẫn nào thì dùng
-    file mặc định trong thư mục output.
+    (.db, .sqlite, .jsonl) nếu không chỉ định loại. Nếu không truyền đường dẫn mà
+    chỉ định loại kho khác với đuôi của alert_storage_path trong cấu hình thì dùng
+    đường dẫn mặc định của loại kho đó.
     """
-    if storage_type is None and path is not None:
-        storage_type = _SUFFIXES.get(Path(path).suffix.lower())
-    storage_type = storage_type or config.alert_storage_type
-    chosen = path or config.alert_storage_path or _DEFAULT_PATHS[storage_type]
-    return storage_type, Path(chosen)
+    if path is not None:
+        chosen = Path(path)
+        chosen_type = storage_type or _SUFFIXES.get(chosen.suffix.lower()) or config.alert_storage_type
+        return chosen_type, chosen
+    config_path = Path(config.alert_storage_path) if config.alert_storage_path else None
+    config_suffix_type = _SUFFIXES.get(config_path.suffix.lower()) if config_path is not None else None
+    if storage_type is None:
+        chosen_type = config_suffix_type or config.alert_storage_type
+        return chosen_type, config_path or _DEFAULT_PATHS[chosen_type]
+    if config_path is not None and config_suffix_type in (None, storage_type):
+        return storage_type, config_path
+    return storage_type, _DEFAULT_PATHS[storage_type]
 
 
 def open_repository(storage_type: str, path: Path, read_only: bool = False) -> AlertRepository:

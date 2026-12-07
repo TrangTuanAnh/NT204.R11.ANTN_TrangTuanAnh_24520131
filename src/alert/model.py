@@ -87,6 +87,11 @@ class Alert:
         for name in ("first_seen", "last_seen"):
             if not 0 <= values[name] <= LARGEST_TIMESTAMP:
                 raise ValueError(f"cảnh báo đã lưu có {name} ngoài phạm vi")
+        if values["first_seen"] > values["last_seen"]:
+            raise ValueError("cảnh báo đã lưu có first_seen lớn hơn last_seen")
+        reasons = values.get("reasons", [])
+        if not isinstance(reasons, list):
+            raise ValueError("cảnh báo đã lưu có reasons không phải danh sách")
         if values["count"] < 1 or values.get("severity") not in SEVERITY_LEVELS:
             raise ValueError("cảnh báo đã lưu có count hoặc severity không hợp lệ")
         return cls(**values)
