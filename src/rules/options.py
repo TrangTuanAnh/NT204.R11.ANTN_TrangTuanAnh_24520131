@@ -101,7 +101,7 @@ def _read_option(name: str, value: str | None, fields: dict[str, Any], contents:
             if not problems.unsupported:
                 if not contents:
                     raise ValueError("phải đứng sau một content")
-                contents[-1] = _apply_modifier(contents[-1], name, value)
+                contents[-1] = _apply_modifier(contents[-1], name, value, has_previous=len(contents) > 1)
         elif name == "msg":
             fields["msg"] = _read_quoted_text(value)
         elif name == "classtype":
@@ -192,7 +192,8 @@ def _content_bytes(body: str) -> bytes:
     return bytes(result)
 
 
-def _apply_modifier(content: ContentOption, name: str, value: str | None) -> ContentOption:
+def _apply_modifier(content: ContentOption, name: str, value: str | None,
+                    has_previous: bool = True) -> ContentOption:
     """Áp một keyword bổ sung vào content đứng ngay trước nó và kiểm tra giá trị.
 
     offset/depth tính từ đầu dữ liệu còn distance/within tính từ chuỗi vừa tìm
@@ -202,6 +203,8 @@ def _apply_modifier(content: ContentOption, name: str, value: str | None) -> Con
         if value is not None:
             raise ValueError("không nhận giá trị")
         return replace(content, nocase=True)
+    if name in ("distance", "within") and not has_previous:
+        raise ValueError("chỉ dùng từ content thứ hai trở đi")
     if getattr(content, name) is not None:
         raise ValueError("đã có trên content này")
     other_group = ("distance", "within") if name in ("offset", "depth") else ("offset", "depth")
@@ -220,6 +223,8 @@ def _read_flags(value: str | None) -> FlagsOption:
     if match is None or (match.group(1) and match.group(3)):
         raise ValueError("phải có dạng [!|*|+]<cờ>[,<cờ bỏ qua>]")
     modifier = match.group(1) or match.group(3)
+    if match.group(2) == "0" and modifier in ("+", "*"):
+        raise ValueError("cờ 0 chỉ dùng một mình hoặc với dấu !")
     flags = "" if match.group(2) == "0" else _flag_letters(match.group(2))
     return FlagsOption(modifier, flags, _flag_letters(match.group(4)) if match.group(4) else "")
 

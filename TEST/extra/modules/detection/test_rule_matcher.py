@@ -118,6 +118,9 @@ def test_flow(make_event, option, flow, expected):
     ("!A", "SA", NO_MATCH),
     ("0", "", MATCH),
     ("0", "A", NO_MATCH),
+    ("!0", "", NO_MATCH),
+    ("!0", "S", MATCH),
+    ("!0", "N", NO_MATCH),
     ("S,CE", "SEC", MATCH),
     ("S", "SEC", NO_MATCH),
     ("S", "SN", MATCH),
@@ -173,6 +176,7 @@ def test_dsize_uses_payload_when_length_field_is_missing(make_event):
     ('content:"abc"; offset:2; depth:3;', b"xxabc", True),
     ('content:"abc"; offset:2; depth:3;', b"xxxabc", False),
     ('content:"abc"; offset:-5;', b"abc", True),
+    ('content:"abc"; offset:-5; depth:3;', b"abc", False),
     ('content:!"abc"; depth:3;', b"xxxabc", True),
     # distance và within
     ('content:"ABC"; content:"DEF"; distance:1;', b"ABCxDEF", True),
@@ -183,6 +187,7 @@ def test_dsize_uses_payload_when_length_field_is_missing(make_event):
     ('content:"ABC"; content:"DEF"; distance:1; within:4;', b"ABCxDEF", True),
     ('content:"ABC"; content:"DEF"; distance:1; within:3;', b"ABCxxDEF", False),
     ('content:"ABC"; content:"BC"; distance:-2; within:2;', b"ABC", True),
+    ('content:"AB"; content:"AB"; distance:-10; within:2;', b"ABXXXX", False),
     # content thường sau content khác được tìm từ đầu dữ liệu, không phụ thuộc vị trí trước
     ('content:"DEF"; content:"ABC";', b"ABCDEF", True),
     # phải quay lại thử chỗ xuất hiện tiếp theo của content trước

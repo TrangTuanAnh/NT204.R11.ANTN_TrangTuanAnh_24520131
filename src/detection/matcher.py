@@ -155,6 +155,8 @@ def flags_fit(option: FlagsOption, flags: str | None) -> bool:
         return False
     present = set(flags) - {"N"} - set(option.ignored)
     wanted = set(option.flags)
+    if not wanted:
+        return bool(present) if option.modifier == "!" else not present
     if option.modifier == "+":
         return wanted <= present
     if option.modifier == "*":
@@ -214,12 +216,14 @@ def find_contents(contents: tuple[ContentOption, ...], data: bytes, lowered: byt
 def _search_window(content: ContentOption, cursor: int, size: int) -> tuple[int, int]:
     """Tính vùng [đầu, cuối) được phép chứa chuỗi cần tìm."""
     if content.is_relative:
-        start = max(cursor + (content.distance or 0), 0)
+        raw_start = cursor + (content.distance or 0)
         limit = content.within
     else:
-        start = max(content.offset or 0, 0)
+        raw_start = content.offset or 0
         limit = content.depth
-    return start, size if limit is None else min(start + limit, size)
+    end = size if limit is None else max(min(raw_start + limit, size), 0)
+    start = min(max(raw_start, 0), end)
+    return start, end
 
 
 def _found(content: ContentOption, position: int | None) -> dict[str, Any]:

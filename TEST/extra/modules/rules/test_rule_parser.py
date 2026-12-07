@@ -251,6 +251,8 @@ def test_offset_and_distance_may_be_negative_as_in_the_manual():
     'content:"a"; offset:70000;',
     'content:"a"; offset:x;',
     'content:"a"; offset:1; offset:2;',         # lặp trên cùng một content
+    'content:"a"; distance:0;',                  # chưa có content trước đó
+    'content:"a"; within:3;',
     'content:"a"; offset:1; within:5;',         # không dùng chung tuyệt đối và tương đối
     'content:"a"; distance:1; depth:5;',
 ])
@@ -263,14 +265,14 @@ def test_wrong_content_options_are_invalid(options):
 
 @pytest.mark.parametrize("value,modifier,flags,ignored", [
     ("S", "", "S", ""), ("AS", "", "SA", ""), ("+A", "+", "A", ""), ("A+", "+", "A", ""), ("*FR", "*", "FR", ""),
-    ("!R", "!", "R", ""), ("0", "", "", ""), ("sa", "", "SA", ""), ("S,CE", "", "S", "CE"), ("SF,12", "", "FS", "CE"),
+    ("!R", "!", "R", ""), ("0", "", "", ""), ("!0", "!", "", ""), ("sa", "", "SA", ""), ("S,CE", "", "S", "CE"), ("SF,12", "", "FS", "CE"),
 ])
 def test_flags_forms(value, modifier, flags, ignored):
     option = valid(f'msg:"x"; flags:{value}; sid:1;').flags
     assert (option.modifier, option.flags, option.ignored) == (modifier, flags, ignored)
 
 
-@pytest.mark.parametrize("value", ["X", "", "+*S", "S,X", "0A", "+A+"])
+@pytest.mark.parametrize("value", ["X", "", "+*S", "S,X", "0A", "+A+", "+0", "*0"])
 def test_wrong_flags_are_invalid(value):
     assert parse(f'{HEADER} (msg:"x"; flags:{value}; sid:1;)').status == INVALID
 
