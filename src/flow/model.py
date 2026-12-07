@@ -32,6 +32,7 @@ class Flow:
     endpoint_b: Endpoint
     start_time: float
     last_seen: float
+    activity_time: float = 0.0  # mốc đồng hồ mới nhất lúc flow nhận gói, dùng tính hết hạn
     tcp: TcpConnection | None = None  # None với UDP vì UDP không có trạng thái kết nối
     application_protocol: str | None = None
     packet_count: int = 0

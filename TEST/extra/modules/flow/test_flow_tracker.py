@@ -200,3 +200,41 @@ def test_flow_id_is_repeatable_and_new_per_session(make_event):
 def test_observe_time_ignores_missing_time():
     tracker = FlowTracker(Config())
     assert tracker.observe_time(None) == [] and tracker.observe_time("1") == []
+    assert tracker.observe_time(float("nan")) == [] and tracker.observe_time(float("inf")) == []
+
+
+def test_syn_rst_resets_existing_flow_without_splitting(make_event):
+    tracker = FlowTracker(Config())
+    run(tracker, [make_event(1, flags="S"), make_event(2, flags="SA", reverse=True), make_event(3, flags="A")])
+    finished = tracker.track(make_event(4, flags="SR"))
+    assert len(finished) == 1
+    assert (finished[0]["end_reason"], finished[0]["packet_count"], finished[0]["state"]) == ("tcp_reset", 4, "RESET")
+    assert tracker.active_count == 0
+
+
+def test_syn_then_ack_without_syn_ack_is_not_established(make_event):
+    tracker = FlowTracker(Config())
+    events = [make_event(1, flags="S"), make_event(2, flags="A")]
+    run(tracker, events)
+    assert events[1]["flow_state"] == "NEW"
+    assert tracker.last_context["established"] is False
+
+
+def test_simultaneous_close_waits_for_both_fin_acks(make_event):
+    tracker = FlowTracker(Config())
+    run(tracker, [make_event(1, flags="S"), make_event(2, flags="SA", reverse=True), make_event(3, flags="A")])
+    assert tracker.track(make_event(4, flags="FA")) == []
+    assert tracker.track(make_event(5, flags="F", reverse=True)) == []
+    assert tracker.track(make_event(6, flags="A")) == []
+    finished = tracker.track(make_event(7, flags="A", reverse=True))
+    assert len(finished) == 1 and finished[0]["end_reason"] == "tcp_closed"
+    assert finished[0]["packet_count"] == 7 and tracker.active_count == 0
+
+
+def test_out_of_order_new_flow_does_not_expire_immediately(make_event):
+    tracker = FlowTracker(Config(udp_idle_timeout=30.0))
+    run(tracker, [make_event(200.0, protocol="UDP")])
+    other_1 = make_event(100.0, protocol="UDP", transport={"protocol": "UDP", "src_port": 40001, "dst_port": 53})
+    other_2 = make_event(101.0, protocol="UDP", transport={"protocol": "UDP", "src_port": 40001, "dst_port": 53})
+    assert run(tracker, [other_1, other_2]) == []
+    assert tracker.active_count == 2

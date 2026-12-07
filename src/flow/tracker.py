@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import OrderedDict
 from typing import Any
 
@@ -80,6 +81,10 @@ class FlowTracker:
         direction = "forward" if source == flow.endpoint_a else "backward"
         application = event.get("application") or {}
         flow.add_packet(direction, timestamp, _packet_size(event), flags, application.get("protocol"))
+        flow.activity_time = max(flow.activity_time, timestamp, self._now if self._now is not None else timestamp)
+        deadline = self._deadline(flow)
+        if self._next_deadline is None or deadline < self._next_deadline:
+            self._next_deadline = deadline
         event["flow_id"], event["direction"], event["flow_state"] = flow.flow_id, direction, flow.state
         self.last_context = flow.context(direction)
         if flow.state in FINISHED_STATES:
@@ -94,7 +99,7 @@ class FlowTracker:
         Bảng chỉ được rà khi thời gian vượt qua mốc sớm nhất có flow có thể hết
         hạn, nên không tốn công rà lại sau mỗi gói.
         """
-        if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(timestamp):
             return []  # event không có thời điểm hợp lệ thì không làm thời gian trôi
         if self._now is None or timestamp > self._now:
             self._now = timestamp
@@ -123,7 +128,8 @@ class FlowTracker:
         # Gói đầu là SYN/ACK nghĩa là đã lỡ gói SYN: bên nhận gói này mới là bên mở kết nối.
         if "S" in flags and "A" in flags:
             source, destination = destination, source
-        flow = Flow(flow_id, protocol, source, destination, timestamp, timestamp,
+        activity = self._now if self._now is not None and self._now > timestamp else timestamp
+        flow = Flow(flow_id, protocol, source, destination, timestamp, timestamp, activity_time=activity,
                     tcp=TcpConnection() if protocol == "TCP" else None)
         self._active[key] = flow
         deadline = self._deadline(flow)
@@ -138,7 +144,7 @@ class FlowTracker:
     def _deadline(self, flow: Flow) -> float:
         """Thời điểm flow hết hạn nếu từ giờ không có thêm gói nào."""
         timeout = self.config.tcp_idle_timeout if flow.protocol == "TCP" else self.config.udp_idle_timeout
-        return flow.last_seen + timeout
+        return flow.activity_time + timeout
 
 
 def _packet_size(event: dict[str, Any]) -> int:

@@ -28,21 +28,24 @@ class TcpConnection:
         self.was_established = False     # kết nối đã từng thông, vẫn đúng cả khi đang đóng hoặc đã đóng
         self._saw_syn = False
         self._saw_syn_ack = False
-        self._fin_directions: set[str] = set()  # các chiều đã gửi FIN
-        self._last_fin_direction: str | None = None
+        self._fin_directions: set[str] = set()        # các chiều đã gửi FIN
+        self._acked_fin_directions: set[str] = set()  # các chiều có FIN đã được bên kia xác nhận
 
     def update(self, flags: str, direction: str) -> None:
         """Cập nhật trạng thái theo cờ của một gói; direction là "forward" hoặc "backward"."""
         syn, ack, fin, rst = ("S" in flags), ("A" in flags), ("F" in flags), ("R" in flags)
+        other = "backward" if direction == "forward" else "forward"
         if rst:
             self.state = RESET
         elif fin:
             self._fin_directions.add(direction)
-            self._last_fin_direction = direction
+            if ack and other in self._fin_directions:
+                self._acked_fin_directions.add(other)
             self.state = CLOSING
         elif self.state == CLOSING:
-            # Hai bên đều đã gửi FIN: gói ACK từ phía còn lại xác nhận FIN cuối cùng.
-            if ack and len(self._fin_directions) == 2 and direction != self._last_fin_direction:
+            if ack and other in self._fin_directions:
+                self._acked_fin_directions.add(other)
+            if len(self._fin_directions) == 2 and self._acked_fin_directions == self._fin_directions:
                 self.state = CLOSED
         elif syn and not ack:
             self._saw_syn = True  # gói SYN mở kết nối (hoặc gửi lại SYN), vẫn chờ trả lời
@@ -50,12 +53,13 @@ class TcpConnection:
             self._saw_syn_ack = True
             if self.state == NEW:
                 self.state = HANDSHAKE
-        elif ack and self.state in (NEW, HANDSHAKE):
-            # ACK cuối của bắt tay, hoặc bắt gặp một kết nối đang chạy dở (không thấy bắt tay).
+        elif ack and (self.state == HANDSHAKE or (self.state == NEW and not self._saw_syn)):
+            # ACK cuối của bắt tay, hoặc bắt gặp một kết nối đang chạy dở (chưa thấy SYN).
             self.handshake_observed = self._saw_syn and self._saw_syn_ack and direction == "forward"
             self.state = ESTABLISHED
             self.was_established = True
 
     def starts_new_connection(self, flags: str) -> bool:
-        """Gói SYN (không kèm ACK) đến khi kết nối cũ đã qua bắt tay nghĩa là một kết nối mới."""
-        return "S" in flags and "A" not in flags and self.state in (ESTABLISHED, CLOSING)
+        """Gói SYN thuần (không kèm ACK, RST, FIN) đến khi kết nối cũ đã qua bắt tay là kết nối mới."""
+        return ("S" in flags and "A" not in flags and "R" not in flags and "F" not in flags
+                and self.state in (ESTABLISHED, CLOSING))
