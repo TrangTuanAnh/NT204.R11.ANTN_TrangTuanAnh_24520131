@@ -1,75 +1,56 @@
 # Kiểm thử
 
-Thư mục `TEST` tách làm hai phần:
+Thư mục `TEST` gồm hai phần chính:
 
-- **Các ca bắt buộc của đề:** mỗi bài tập một thư mục riêng `BT1`, `BT2`, `BT3`, `BT4`, lưu kết quả từng ca (đầu vào, giá trị mong đợi, kết quả chương trình ghi ra, kết quả đối chiếu, README).
-- **Phần mở rộng:** `extra`, gồm các kiểm thử thêm ngoài danh sách của đề: bắt gói thật, bộ rule Snort, traffic lớn và kiểm thử từng module.
+- **Các ca bắt buộc (`BT1`, `BT2`, `BT3`, `BT4`):** Mỗi bài tập có một thư mục riêng chứa dữ liệu đầu vào, giá trị mong đợi, kết quả chạy thực tế, kết quả đối chiếu và README cho từng ca.
+- **Phần kiểm thử mở rộng (`extra`):** Kiểm thử đơn vị cho từng module trong `src/`, các bộ traffic tổng hợp lớn (~2.000 gói), thử nghiệm với `rules/community.rules` và bắt gói trực tiếp.
 
 ```text
 TEST/
   README.md
-  conftest.py                  Dữ liệu mẫu dùng chung cho pytest (hàm tạo event giống kết quả parser)
-  support/                     Mã dùng chung của các script và bài kiểm thử
-    paths.py                   Đường dẫn gốc repo và các thư mục BT1, BT2, BT3, BT4, extra
-    builders.py                Dựng gói tin tổng hợp bằng Scapy
-    checks.py                  Đọc/ghi JSON, tra giá trị theo đường dẫn, so sánh kết quả
-  BT1/                         Bài tập 1 - 12 ca bắt buộc
-    test_bt1_cases.py          Kiểm tra giá trị mong đợi và tính tái hiện của kết quả đã lưu
-  BT2/                         Bài tập 2 - 14 ca bắt buộc T01-T14
-    cases.py                   Khai báo đầu vào và kết quả mong đợi của từng ca
-    run_cases.py               Tạo đầu vào, chạy main.py, lưu kết quả từng ca
-    test_bt2_cases.py          Chạy lại các ca bằng pytest và so với kết quả đã lưu
-  BT3/                         Bài tập 3 - 14 ca bắt buộc
-    cases.py, run_cases.py, test_bt3_cases.py   Như BT2; thêm cả ca bổ sung B1
-  BT4/                         Bài tập 4 - 14 ca bắt buộc TC01-TC14
-    cases.py, run_cases.py, test_bt4_cases.py   Như BT2; đầu vào là Detection Event
-  extra/                       Phần mở rộng
-    live_capture/              Bắt gói trên card Wi-Fi thật (Bài tập 1)
-    snort_community_rules/     Ca bổ sung B1 của Bài tập 3: bộ rule cộng đồng của Snort
-    mixed_traffic/             Hai bộ traffic lớn (khoảng 2.000 gói mỗi bộ) cùng script sinh và đối chiếu
-    alert_report_traffic/      Cảnh báo và báo cáo trên bộ traffic lớn scan_and_attack (Bài tập 4)
-    modules/                   Kiểm thử pytest từng module, bố cục theo src/
+  conftest.py                  Fixture dùng chung cho pytest (hàm dựng event mẫu)
+  support/                     Hàm trợ giúp dùng chung cho các script và bài kiểm thử
+    paths.py                   Đường dẫn tới các thư mục BT1–BT4 và extra
+    builders.py                Hàm dựng gói tin tổng hợp bằng Scapy
+    checks.py                  Đọc/ghi JSONL, tra giá trị theo đường dẫn và đối chiếu kết quả
+  BT1/                         Bài tập 1: 12 ca bắt buộc (--parse-only)
+  BT2/                         Bài tập 2: 14 ca bắt buộc T01–T14
+  BT3/                         Bài tập 3: 14 ca bắt buộc (và ca B1 lưu trong extra)
+  BT4/                         Bài tập 4: 14 ca bắt buộc TC01–TC14
+  extra/                       Kiểm thử mở rộng và 775 unit test theo từng module
 ```
 
-Mỗi thư mục `BT*` và `extra` có README riêng với bảng kết quả:
-[BT1](BT1/README.md) · [BT2](BT2/README.md) · [BT3](BT3/README.md) · [BT4](BT4/README.md) · [extra](extra/README.md).
+Xem chi tiết từng bộ tại: [BT1](BT1/README.md) · [BT2](BT2/README.md) · [BT3](BT3/README.md) · [BT4](BT4/README.md) · [extra](extra/README.md).
 
-## Chạy kiểm thử
+## Chạy bộ kiểm thử
 
-Tại thư mục gốc repo (cần cài `requirements.txt`):
+Từ thư mục gốc repo (tổng cộng 910 test case tự động, đọc dữ liệu offline hoặc mock nên không cần card mạng):
 
 ```powershell
-python -m pytest                 # tất cả
-python -m pytest TEST/BT2        # chỉ các ca bắt buộc của Bài tập 2
-python -m pytest TEST/extra      # chỉ phần mở rộng
+python -m pytest                 # chạy toàn bộ 910 test
+python -m pytest TEST/BT2        # chỉ chạy các ca bắt buộc của Bài tập 2
+python -m pytest TEST/extra      # chỉ chạy kiểm thử mở rộng và unit test module
 ```
 
-`pytest.ini` ở gốc repo chỉ định thư mục `TEST` và cho phép import `src`, `main`, `TEST`. Các bài kiểm thử chỉ đọc PCAP/event tổng hợp và dùng bộ bắt gói giả, nên không cần card mạng và không gửi gói nào ra mạng. Bài kiểm thử trong các thư mục `BT*` làm hai việc cho mỗi ca:
+Mỗi bài test trong `BT1`–`BT4` vừa đối chiếu kết quả chạy trực tiếp qua `main.py`/`report.py` với `expected.json`, vừa kiểm tra tính tái hiện so với kết quả mẫu đã lưu.
 
-- Chạy ca qua đúng hàm `main` của chương trình và đối chiếu mọi giá trị mong đợi.
-- Chạy lại đầu vào **đã lưu** và so với kết quả đã lưu. Thay đổi code làm kết quả đã nộp không còn tái hiện được sẽ bị báo lỗi.
+## Tạo lại dữ liệu mẫu các ca (`run_cases.py`)
 
-Bài tập 1 chỉ có capture và parser nên các ca chạy với `--parse-only`; Bài tập 2 và 3 chạy đủ pipeline; Bài tập 4 đưa Detection Event vào bằng `main.py --detections` rồi chạy `report.py` (kiểm thử chạy từ gói tin tới báo cáo nằm trong `extra`).
-
-## Tạo lại kết quả các ca
-
-Script chỉ tạo lại ca được chọn; không có `--overwrite` thì script từ chối ghi đè kết quả đã có.
+Mặc định các script `run_cases.py` không ghi đè kết quả đã lưu; cần truyền thêm `--overwrite` nếu muốn sinh lại:
 
 ```powershell
-python TEST/BT2/run_cases.py --case T07 --overwrite     # một ca của Bài tập 2
-python TEST/BT2/run_cases.py --overwrite                # cả 14 ca
-python TEST/BT3/run_cases.py --case 07 --overwrite      # một ca của Bài tập 3
-python TEST/BT3/run_cases.py --case B1 --overwrite      # ca bổ sung B1 (kết quả lưu trong extra)
-python TEST/BT4/run_cases.py --case TC07 --overwrite    # một ca của Bài tập 4
-python TEST/extra/alert_report_traffic/run_traffic.py --overwrite   # kết quả Bài tập 4 trên traffic lớn
+python TEST/BT2/run_cases.py --case T07 --overwrite
+python TEST/BT3/run_cases.py --case 07 --overwrite
+python TEST/BT3/run_cases.py --case B1 --overwrite
+python TEST/BT4/run_cases.py --case TC07 --overwrite
+python TEST/extra/alert_report_traffic/run_traffic.py --overwrite
 ```
 
-Script dựng lại `input.pcap`/`input.jsonl`, `config.json`, `expected.json`, chạy `main.py` bằng một tiến trình riêng, rồi ghi `events.jsonl`, `flows.jsonl`, `result.json` và `README.md` của ca (bài 3 thêm `input.rules`, `detections.jsonl`, `rule_report.json`). Trường thay đổi giữa các lần chạy là `run_at` trong `result.json`; mã băm đầu vào và kết quả đối chiếu giữ nguyên. Ca của Bài tập 4 có các file riêng, xem [BT4/README](BT4/README.md). Kết quả của Bài tập 1 do script cũ tạo ra từ trước và được giữ nguyên, nên `BT1` chỉ có bài kiểm thử mà không có script tạo lại.
+Lưu ý: Bộ ca `BT1` giữ nguyên dữ liệu mẫu đã tạo từ đầu nên không có `run_cases.py`.
 
-## Thêm kiểm thử cho bài tập mới
+## Quy ước thêm kiểm thử mới
 
-- Ca bắt buộc của đề: tạo thư mục `BTn` cùng bộ `cases.py`, `run_cases.py`, `test_btn_cases.py` như `BT2`/`BT3`, dùng lại hàm trong `support/`.
-- Kiểm thử thêm: đặt trong `extra`; test của module nào thì vào `extra/modules/<tên module>`.
-- Tên file test phải khác nhau giữa các thư mục (pytest không dùng `__init__.py` ở đây), nên đặt tên có mã bài hoặc tên module, ví dụ `test_bt2_cases.py`, `test_rule_parser.py`.
+- Ca bắt buộc cho bài mới: bố trí tương tự `BT2`/`BT3`/`BT4` và dùng chung tiện ích trong `support/`.
+- Unit test bổ sung cho module nào đặt vào `TEST/extra/modules/<tên module>/`, đặt tên file không trùng nhau để pytest thu thập đầy đủ.
 
-[Về README chung](../README.md)
+[Về trang chính](../README.md)

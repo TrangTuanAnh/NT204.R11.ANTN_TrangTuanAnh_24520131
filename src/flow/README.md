@@ -1,50 +1,45 @@
-# Flow Tracker - Gom gói tin thành flow hai chiều
+# Flow Tracker - Theo dõi phiên kết nối hai chiều
 
-Flow Tracker nhận event đã qua [Preprocessor](../preprocessor/README.md) với `processing_action` là `process`, gom các gói cùng một phiên giao tiếp thành **flow hai chiều**, theo dõi trạng thái kết nối TCP và đếm thống kê. Khi một flow kết thúc, bản tổng kết của flow được ghi ra file flow (mặc định `output/flows.jsonl`) và flow bị xóa khỏi bảng flow đang hoạt động.
+Flow Tracker nhận các event có `processing_action == "process"` từ [Preprocessor](../preprocessor/README.md), gom gói hai chiều theo 5-tuple thành flow, cập nhật trạng thái kết nối TCP và bộ đếm thống kê. Khi flow kết thúc hoặc hết hạn, bản tổng kết được ghi ra file flow (mặc định `output/flows.jsonl`) và xóa khỏi bảng đang hoạt động.
 
 ## Các file và cách gọi
 
 | File | Nội dung |
 | --- | --- |
-| `tracker.py` | `FlowTracker`: bảng flow đang hoạt động, quy tắc mở/đóng flow, thời gian chờ; `flow_key` tạo khóa hai chiều |
-| `model.py` | `Flow` (bộ đếm của một flow, `summary()` tạo bản tổng kết) và `Endpoint` (một đầu kết nối: IP, port) |
-| `tcp_state.py` | `TcpConnection`: trạng thái kết nối TCP theo cờ SYN, ACK, FIN, RST |
+| `tracker.py` | `FlowTracker` (quản lý bảng flow, timeout, giới hạn số flow) và `flow_key()` |
+| `model.py` | `Flow` (bộ đếm hai chiều, `context()`, `summary()`) và `Endpoint` `(ip, port)` |
+| `tcp_state.py` | `TcpConnection` theo dõi trạng thái bắt tay và đóng kết nối TCP |
 
 ```python
 from src.config import Config
 from src.flow import FlowTracker
 
 tracker = FlowTracker(Config())
-finished = tracker.track(event)            # gắn flow_id/direction/flow_state vào event
-finished += tracker.observe_time(now)      # đóng flow hết hạn tính tới thời điểm now
-finished += tracker.finish("end_of_input") # hết dữ liệu: đóng mọi flow còn lại
+finished = tracker.track(event)             # gắn flow_id, direction, flow_state vào event
+finished += tracker.observe_time(now)       # đóng các flow quá hạn tới thời điểm now
+finished += tracker.finish("end_of_input")  # đóng toàn bộ flow còn mở khi kết thúc nguồn
 ```
 
-Mỗi hàm trả về danh sách bản tổng kết của các flow vừa kết thúc.
+## Khóa flow và chiều giao tiếp
 
-## Nhận diện flow và chiều gói
+- **Khóa flow:** `(protocol, min(endpoint_1, endpoint_2), max(endpoint_1, endpoint_2))`, nên hai chiều A->B và B->A luôn tra về cùng một flow. TCP và UDP dùng chung IP/port là hai flow riêng.
+- **`endpoint_a` và `endpoint_b`:** Bên gửi gói đầu tiên của flow được chọn làm `endpoint_a` (chiều đi là `forward`, chiều về là `backward`), không phụ thuộc IP nào lớn hơn. Riêng trường hợp gói đầu tiên nhìn thấy là `SYN/ACK` (bị lỡ gói `SYN`), bên nhận `SYN/ACK` được chọn làm `endpoint_a`.
+- **`flow_id`:** 16 ký tự hex đầu của SHA-256 tính từ khóa flow, timestamp mở flow và thứ tự tạo flow. Chạy lại cùng dữ liệu cho kết quả lặp lại ổn định; phiên mới trên cùng 5-tuple sau khi phiên cũ đóng sẽ có `flow_id` mới.
 
-- **Khóa flow** gồm giao thức và hai đầu kết nối `(IP, port)` đã được sắp xếp, nên gói A→B và gói B→A có cùng khóa. Cùng IP/port nhưng khác giao thức (TCP và UDP) là hai flow khác nhau.
-- **endpoint_a** là bên gửi gói đầu tiên của flow (thường là bên mở kết nối), **endpoint_b** là bên còn lại. Gói đi từ A sang B có `direction` là `forward`, gói từ B về A là `backward`. Chiều không phụ thuộc IP nào lớn hơn.
-- Nếu gói đầu tiên là SYN/ACK (đã lỡ mất gói SYN), bên **nhận** gói đó mới là bên mở kết nối, nên được chọn làm endpoint_a.
-- **flow_id** là 16 ký tự đầu của mã băm SHA-256 tính từ khóa flow, thời điểm gói đầu tiên và số thứ tự flow trong lần chạy. Hai chiều dùng chung một ID; chạy lại cùng dữ liệu cho đúng các ID cũ; một phiên mới trên cùng 5-tuple (sau khi phiên cũ đã đóng hoặc hết hạn) luôn có ID mới.
+## Máy trạng thái TCP
 
-## Trạng thái kết nối TCP
-
-Trạng thái chỉ dựa vào **cờ và chiều** của từng gói, không so khớp số sequence/acknowledgment, nên vẫn đúng với gói tự dựng có các số này bằng 0. Gói TCP không có dữ liệu (chỉ có cờ) vẫn được xử lý bình thường.
-
-Flow mới tạo ở trạng thái `NEW`, rồi chính gói đầu tiên cũng được xét theo sơ đồ dưới đây. Vì vậy flow bắt đầu bằng gói SYN ở `NEW`, bắt đầu bằng SYN/ACK ở `HANDSHAKE`, còn flow bắt gặp giữa chừng (gói đầu là ACK hoặc dữ liệu) ở `ESTABLISHED`.
+Trạng thái dựa vào cờ TCP và chiều gói (`forward`/`backward`), không yêu cầu đối chiếu số `seq`/`ack` nên vẫn hoạt động đúng với gói tổng hợp có `seq=ack=0`.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> NEW: flow mới
+    [*] --> NEW: flow mới (SYN)
     NEW --> HANDSHAKE: SYN/ACK
-    NEW --> ESTABLISHED: ACK hoặc dữ liệu (không có SYN)
+    NEW --> ESTABLISHED: ACK đầu tiên khi chưa thấy SYN (midstream)
     HANDSHAKE --> ESTABLISHED: ACK
     NEW --> CLOSING: FIN
     HANDSHAKE --> CLOSING: FIN
     ESTABLISHED --> CLOSING: FIN
-    CLOSING --> CLOSED: hai bên đã gửi FIN và FIN cuối được ACK
+    CLOSING --> CLOSED: cả hai chiều đã gửi FIN và đều đã được ACK
     NEW --> RESET: RST
     HANDSHAKE --> RESET: RST
     ESTABLISHED --> RESET: RST
@@ -53,72 +48,48 @@ stateDiagram-v2
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |
-| `NEW` | Mới thấy gói SYN, đang chờ phía kia trả lời |
-| `HANDSHAKE` | Phía kia đã trả SYN/ACK, chờ gói ACK cuối của bắt tay |
-| `ESTABLISHED` | Kết nối đã thông. `handshake_observed` là `true` nếu thấy đủ SYN → SYN/ACK → ACK |
-| `CLOSING` | Đã có bên gửi FIN, kết nối đang đóng (một bên có thể vẫn gửi dữ liệu) |
-| `CLOSED` | Hai bên đều đã gửi FIN và FIN cuối đã được phía kia ACK |
-| `RESET` | Có gói RST, kết nối bị ngắt ngang |
+| `NEW` | Mới thấy `SYN`, đang chờ `SYN/ACK` (nếu nhận `ACK` ngay sau `SYN` mà chưa có `SYN/ACK` thì vẫn giữ `NEW`) |
+| `HANDSHAKE` | Đã thấy `SYN/ACK`, đang chờ gói `ACK` hoàn tất bắt tay |
+| `ESTABLISHED` | Kết nối đã thông (hoặc bắt gặp kết nối đang chạy dở chưa thấy `SYN`). `handshake_observed` là `true` chỉ khi thấy đủ 3 bước `SYN -> SYN/ACK -> ACK` |
+| `CLOSING` | Đã có ít nhất một bên gửi `FIN` |
+| `CLOSED` | Cả hai chiều đã gửi `FIN` và hai `FIN` đều đã được phía đối diện xác nhận `ACK` (hỗ trợ cả đóng 4 bước, 3 bước và đóng đồng thời) |
+| `RESET` | Gặp cờ `RST`, kết nối ngắt ngang |
 
-Gói SYN (không kèm ACK) đến khi flow cũ đang `ESTABLISHED` hoặc `CLOSING` được coi là **kết nối mới**: flow cũ kết thúc với lý do `new_connection`, gói SYN mở flow mới. SYN gửi lại khi đang chờ bắt tay vẫn thuộc flow cũ.
+Gói `SYN` thuần (không kèm `ACK`, `RST`, `FIN`) tới trên một flow đang ở trạng thái `ESTABLISHED` hoặc `CLOSING` được coi là kết nối mới: flow cũ đóng lại với lý do `new_connection`, còn gói `SYN` mở flow mới. Nếu gói chứa `SYN+RST` thì vẫn tính là `RST` để đóng flow hiện tại với lý do `tcp_reset` chứ không tách thành hai flow.
 
-UDP không có trạng thái kết nối: các gói cùng 5-tuple hai chiều trong thời gian chờ thuộc một flow; `flow_state` của event và `state` của flow UDP là `null`.
+Với UDP, `flow_state` và các trường cờ TCP đều là `null`.
 
-## Khi nào flow kết thúc
+## Lý do kết thúc flow (`end_reason`)
 
-| `end_reason` | Khi nào |
+| Giá trị | Khi nào xảy ra |
 | --- | --- |
-| `tcp_closed` | Kết nối TCP chuyển `CLOSED` |
-| `tcp_reset` | Kết nối TCP chuyển `RESET` |
-| `idle_timeout` | Không có gói mới trong `tcp_idle_timeout` (TCP) hoặc `udp_idle_timeout` (UDP) giây |
-| `new_connection` | Gặp gói SYN mở kết nối mới trên cùng 5-tuple |
-| `table_full` | Bảng đã có `max_active_flows` flow; flow lâu nhất không có gói mới bị đóng để nhường chỗ |
+| `tcp_closed` | Kết nối TCP đạt trạng thái `CLOSED` |
+| `tcp_reset` | Gặp cờ `RST` |
+| `idle_timeout` | Quá `tcp_idle_timeout` (TCP) hoặc `udp_idle_timeout` (UDP) giây không có gói mới |
+| `new_connection` | Gặp gói `SYN` thuần mở kết nối mới trên cùng 5-tuple |
+| `table_full` | Số flow mở đạt `max_active_flows`; đóng flow ít hoạt động gần nhất để nhường chỗ |
 | `end_of_input` | Đọc hết file PCAP hoặc file event |
-| `capture_stopped` | Bắt live dừng vì đủ `--count` gói hoặc hết `--timeout` giây |
-| `interrupted` | Người dùng nhấn Ctrl+C |
+| `capture_stopped` | Bắt live kết thúc do đủ `--count` hoặc hết `--timeout` |
+| `interrupted` | Người dùng dừng bằng Ctrl+C |
 | `source_error` | Nguồn dữ liệu lỗi giữa chừng (ví dụ PCAP bị cắt) |
 
-Flow kết thúc được ghi ra và **xóa khỏi bảng ngay**, nên gói sau đó của cùng 5-tuple sẽ mở flow mới với `flow_id` mới.
+## Cơ chế hết hạn (Idle Timeout)
 
-## Thời gian chờ (idle timeout)
+- Flow hết hạn khi thời điểm hiện tại đạt tới `activity_time + timeout`.
+- Với PCAP/`--events`, thời điểm hiện tại là timestamp lớn nhất đã quan sát (`_now`); khi bắt live, luồng chính còn gọi định kỳ `expire_idle()` mỗi `live_check_interval` giây theo đồng hồ máy để đóng flow khi mạng im lặng. Timestamp không hữu hạn (`NaN`/`Inf`) được bỏ qua.
+- `activity_time` được cập nhật theo `max(timestamp, _now)` mỗi khi flow nhận gói, nhờ vậy nếu trong file có gói lệch thứ tự thời gian (timestamp nhỏ hơn `_now`) mở flow mới thì flow đó không bị đánh dấu hết hạn ngay lập tức, trong khi `start_time`, `last_seen` và `duration` vẫn phản ánh đúng thời gian thật của các gói.
+- Bảng ghi nhớ mốc hết hạn sớm nhất (`_next_deadline`) nên không cần duyệt toàn bộ flow sau mỗi gói.
 
-- Flow hết hạn khi `thời điểm hiện tại ≥ last_seen + thời gian chờ`.
-- Với PCAP và file event, "thời điểm hiện tại" là timestamp lớn nhất đã đọc, nên kết quả không phụ thuộc máy chạy nhanh hay chậm. Gói không theo dõi flow (ICMP, event sai...) vẫn làm thời gian trôi.
-- Khi bắt live, ngoài thời điểm của gói, chương trình còn gọi kiểm tra mỗi `live_check_interval` giây theo giờ của máy, nên flow vẫn được đóng khi mạng im lặng.
-- Tracker nhớ **mốc sớm nhất có flow có thể hết hạn** và chỉ rà bảng khi thời gian vượt qua mốc này. Flow được đóng đúng lúc mà không phải rà cả bảng sau mỗi gói.
+## Thống kê đầu ra và ngữ cảnh cho Rule Engine
 
-## Thống kê của mỗi flow
+Mỗi bản tổng kết flow gồm: `flow_id`, `protocol`, `application_protocol` (giao thức ứng dụng đầu tiên nhận diện được), `endpoint_a`, `endpoint_b`, `start_time`, `last_seen`, `duration` (làm tròn 6 chữ số thập phân), `packet_count`, `byte_count` (dùng `captured_length`, thiếu thì lấy `network.total_length`), bộ đếm hai chiều (`forward_*`, `backward_*`), bộ đếm cờ (`SYN_count`, `ACK_count`, `FIN_count`, `RST_count`), `state`, `handshake_observed` và `end_reason`.
 
-| Nhóm | Trường |
-| --- | --- |
-| Định danh | `flow_id`, `protocol`, `application_protocol` (giao thức ứng dụng đầu tiên nhận diện được), `endpoint_a`, `endpoint_b` |
-| Thời gian | `start_time`, `last_seen`, `duration` (giây, làm tròn tới micro giây) |
-| Tổng thể | `packet_count`, `byte_count` |
-| Hai chiều | `forward_packet_count`, `forward_byte_count`, `backward_packet_count`, `backward_byte_count` |
-| TCP | `SYN_count`, `ACK_count`, `FIN_count`, `RST_count`, `state`, `handshake_observed` (cả sáu là `null` với UDP) |
-| Kết thúc | `end_reason` |
-
-- Số byte của một gói là `captured_length` (độ dài khung bắt được, giống cột Length của Wireshark); thiếu thì dùng `network.total_length`.
-- Mỗi gói cộng tối đa 1 vào mỗi bộ đếm cờ; gói SYN/ACK cộng cả `SYN_count` và `ACK_count`.
-- `start_time`/`last_seen` lấy nhỏ nhất/lớn nhất nên vẫn đúng khi gói trong file không theo thứ tự thời gian.
-
-Event được gắn thêm `flow_id`, `direction` và `flow_state` (trạng thái TCP sau gói đó). Event không được theo dõi flow có ba trường này là `null`.
-
-## Thông tin flow cho phần so khớp rule
-
-Sau mỗi lần gọi `track(event)`, thuộc tính `tracker.last_context` giữ thông tin flow của gói vừa xử lý để [phần so khớp rule](../detection/README.md) sử dụng. Thông tin này được lưu riêng vì flow có thể đã bị xóa khỏi bảng ngay sau gói đó, ví dụ gói RST, và không ghi vào event để file event giữ nguyên dạng.
-
-| Trường | Nội dung |
-| --- | --- |
-| `flow_id`, `protocol`, `application_protocol`, `state`, `handshake_observed`, `packet_count`, `byte_count` | Giá trị của flow ngay sau khi cộng gói này |
-| `direction`, `to_server` | Chiều của gói; `to_server` đúng khi gói đi từ bên mở kết nối (`forward`) |
-| `established` | Kết nối đã từng thông; vẫn đúng khi đang đóng hoặc đã đóng. UDP luôn là `false` |
+Sau mỗi lần `track(event)`, `tracker.last_context` giữ lại trạng thái ngay sau gói vừa xử lý (`flow_id`, `protocol`, `application_protocol`, `direction`, `to_server`, `state`, `established`, `handshake_observed`, `packet_count`, `byte_count`) để [Detection](../detection/README.md) sử dụng, kể cả khi flow vừa bị đóng và xóa khỏi bảng ngay tại gói đó.
 
 ## Giới hạn hiện tại
 
-- Không dùng số sequence/acknowledgment để xác minh gói, nên gói giả mạo đúng cờ vẫn làm đổi trạng thái.
-- Gói đến ngay sau khi kết nối đã đóng (ví dụ ACK gửi lại) mở một flow mới rất ngắn.
-- Gói IPv4 phân mảnh không được theo dõi (Preprocessor đánh dấu chưa hỗ trợ).
-- `flow_id` chỉ không trùng trong một lần chạy và giữa các lần chạy cùng dữ liệu; số thứ tự flow bắt đầu lại từ 1 ở mỗi lần chạy.
+- Không kiểm tra số `sequence`/`acknowledgment` và không theo dõi gói self-loop có cả IP lẫn port nguồn trùng đích.
+- Gói truyền lại đến sau khi flow đã `CLOSED` và bị xóa khỏi bảng sẽ mở một flow ngắn mới.
+- Bảng flow chỉ tồn tại trong bộ nhớ của một lần chạy.
 
 [Quay lại kiến trúc chung](../../README.md)

@@ -1,42 +1,43 @@
-# Report - Thống kê và báo cáo cảnh báo
+# Report - Thống kê và xuất báo cáo cảnh báo
 
-Module này **chỉ đọc kho cảnh báo** do [Alert](../alert/README.md) ghi ra, không đọc gói tin, Detection Event hay chạy lại rule. Chương trình dùng là [report.py](../../report.py); tham số xem [README chung](../../README.md#tham-số-của-reportpy).
+Module Report chỉ đọc dữ liệu từ kho cảnh báo do [Alert](../alert/README.md) tạo ra (không đọc gói tin và không ghi sửa kho). Giao diện dòng lệnh chính nằm ở [report.py](../../report.py).
 
 ```text
-kho cảnh báo → truy vấn theo khoảng thời gian → build_report (dict) → JSON
-                                                                   └→ render_text → báo cáo chữ
+kho cảnh báo -> truy vấn theo thời gian -> build_report (dict) -> JSON (--json)
+                                                               -> render_text (chuỗi / --text)
 ```
 
 ## Các file
 
-| File | Nội dung |
+| File | Vai trò |
 | --- | --- |
-| `period.py` | `parse_time` đọc mốc `--from`/`--to`; `bucket_start` tìm đầu giờ hoặc đầu phút |
-| `statistics.py` | `build_report`: tính toàn bộ số liệu thành một `dict` |
-| `render.py` | `render_text`: dựng báo cáo chữ **từ chính `dict` đó**, nên hai bản luôn cùng số liệu |
+| `period.py` | `parse_time` đọc mốc `--from`/`--to`; `bucket_start` gom mốc thời gian theo giờ hoặc phút |
+| `statistics.py` | `build_report` tổng hợp toàn bộ bảng số liệu thành `dict` |
+| `render.py` | `render_text` trình bày báo cáo dạng chữ từ đúng `dict` của `build_report` |
 
-## Chọn khoảng thời gian
+## Chọn khoảng thời gian và bộ lọc
 
-- Cảnh báo thuộc báo cáo khi `first_seen` nằm trong `[--from, --to]`, tính cả hai đầu. Bỏ trống một đầu là không giới hạn đầu đó.
-- Mốc `--to` ghi tới ngày (`2026-11-16`) thì gồm cả ngày đó; tới phút (`23:59`) thì gồm cả phút đó.
-- Mốc không ghi múi giờ được hiểu theo `report_timezone`; thời gian trong báo cáo cũng hiển thị theo múi giờ này.
-- Không có cảnh báo nào trong khoảng, hoặc kho chưa tồn tại, vẫn cho báo cáo đầy đủ các mục với số 0.
+- Lọc các cảnh báo có `first_seen` nằm trong `[--from, --to]` (tính cả hai đầu). Có thể bỏ trống một đầu hoặc cả hai đầu.
+- Hỗ trợ nhập mốc thời gian dạng số giây Unix, `"YYYY-MM-DD"`, `"YYYY-MM-DD HH:MM"`, `"YYYY-MM-DD HH:MM:SS"` hoặc ISO 8601 có múi giờ (hỗ trợ cả `T`/`t` và `Z`/`z`). Với mốc `--to`, nếu chỉ ghi tới ngày hoặc tới phút thì tính tới micro giây cuối cùng của ngày/phút đó.
+- Thời gian không ghi múi giờ được hiểu theo `report_timezone` và toàn bộ mốc hiển thị trên báo cáo đều quy đổi theo múi giờ này.
+- Khi dùng `report.py --list`, có thể lọc thêm theo `--severity`, `--sid`, `--src-ip` và `--dst-ip`.
+- Nếu kho chưa tồn tại hoặc không có cảnh báo trong khoảng thời gian chọn, hệ thống vẫn xuất báo cáo đầy đủ cấu trúc với các bộ đếm bằng `0`.
 
-## Số liệu
+## Cấu trúc số liệu báo cáo
 
-Mỗi mục có hai con số: **alerts** (số cảnh báo) và **events** (tổng `count`, tức số Detection Event đã gom).
+Mỗi dòng thống kê đều gồm số cảnh báo (`alerts`) và tổng số lần khớp gốc đã gom (`events`):
 
-| Mục trong JSON | Nội dung |
+| Mục | Nội dung |
 | --- | --- |
-| `period` | `from`, `to`, cảnh báo đầu và cuối, múi giờ |
+| `period` | `from`, `to`, `first_alert`, `last_alert`, `timezone` |
 | `overview` | `total_alerts`, `total_events`, `partial_alerts` |
-| `severity` | Đủ bốn mức, kể cả mức bằng 0 |
-| `top_sids` | Top-N rule, kèm `msg` và `classtype` |
-| `top_classtypes` | Top-N loại tấn công |
-| `top_source_ips`, `top_destination_ips` | Top-N địa chỉ |
-| `protocols`, `application_protocols` | Mọi giao thức; không xác định thì ghi `unknown` |
-| `timeline` | Số cảnh báo theo giờ hoặc phút (theo lần khớp đầu tiên); mốc không có cảnh báo thì không liệt kê |
+| `severity` | Đủ 4 mức `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` |
+| `top_sids` | Top-N rule nhiều cảnh báo nhất (kèm `msg`, `classtype`) |
+| `top_classtypes` | Top-N classtype |
+| `top_source_ips`, `top_destination_ips` | Top-N IP nguồn và IP đích |
+| `protocols`, `application_protocols` | Thống kê theo giao thức (giá trị thiếu ghi là `unknown`) |
+| `timeline` | Thống kê theo từng mốc `hour` hoặc `minute` (chỉ liệt kê mốc có cảnh báo) |
 
-**Xếp hạng:** nhiều cảnh báo đứng trước; bằng nhau thì nhiều event hơn đứng trước; vẫn bằng nhau thì theo giá trị khóa. Nhờ vậy cùng dữ liệu luôn cho cùng thứ tự.
+Quy tắc xếp hạng Top-N: giảm dần theo `alerts`, nếu bằng nhau thì giảm dần theo `events`, nếu vẫn bằng nhau thì tăng dần theo giá trị khóa để kết quả luôn ổn định.
 
-[Về README chung](../../README.md)
+[Quay lại kiến trúc chung](../../README.md)

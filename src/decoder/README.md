@@ -1,77 +1,72 @@
 # Decoder - Giải mã dữ liệu ứng dụng
 
-Decoder nhận event do [parser](../parser/README.md) tạo ra, kèm byte gốc của phần dữ liệu ứng dụng (payload) nếu có, rồi chuyển dữ liệu đang ở dạng mã hóa sang dạng đọc được. Decoder **không sửa các trường của parser**: kết quả giải mã nằm trong trường mới `decoded`, nên luôn so được dữ liệu gốc với dữ liệu đã giải mã.
+Decoder nhận event từ [Parser](../parser/README.md) cùng byte payload gốc (nếu có) rồi giải mã các lớp mã hóa truyền tải sang dạng đọc được. Decoder **giữ nguyên các trường của parser** và ghi phần đã giải mã vào khóa mới `decoded`, nhờ vậy các bước sau luôn đối chiếu được giữa dữ liệu gốc và dữ liệu sau giải mã.
 
 ## Các file và cách gọi
 
 | File | Nội dung |
 | --- | --- |
-| `event.py` | `decode_event(event, payload, config)`: chọn cách giải mã theo `application.protocol`, ghi kết quả vào event |
-| `http.py` | Giải mã `%XX` trong URI và tham số, đọc form, đọc body theo bảng mã và đổi thực thể HTML |
-| `mime.py` | Giải mã thư SMTP: header dạng `=?utf-8?b?...?=`, Base64, Quoted-Printable, từng phần MIME |
-| `text.py` | `DecodeReport` (ghi kết quả và lỗi), `decode_text` (đổi byte thành chữ theo bảng mã), `limit_bytes` |
+| `event.py` | `decode_event(event, payload, config)`: điều phối giải mã theo giao thức ứng dụng |
+| `http.py` | Giải mã `%XX` trong URI/query, giải mã form theo đúng charset, giải mã body theo bảng mã và đổi thực thể HTML |
+| `mime.py` | Giải mã thư SMTP/MIME: header `=?utf-8?...?=`, Base64, Quoted-Printable và duyệt từng phần MIME |
+| `text.py` | `DecodeReport`, `decode_text` (đổi byte sang chữ theo bảng mã) và `limit_bytes` |
 
 ```python
 from src.config import Config
 from src.decoder import decode_event
 
-decode_event(event, payload, Config())  # payload là bytes; event đọc từ file thì truyền None
-print(event["decoded"], event["decode_status"], event["decode_errors"])
+decode_event(event, payload, Config())  # payload là bytes; event đọc từ --events truyền None
 ```
 
-Hàm sửa trực tiếp trên `event` và **không bao giờ ném lỗi ra ngoài**: lỗi không lường trước chỉ làm event đó có `decode_status` là `error`, chương trình vẫn chạy tiếp.
+Hàm tự bắt các lỗi không lường trước để không làm gián đoạn pipeline; lỗi chỉ được ghi nhận vào `decode_status` và `decode_errors` của chính event đó.
 
-## Chọn cách giải mã
+## Quy tắc chọn bộ giải mã
 
-| Phần ứng dụng của event | Việc decoder làm |
+| Giao thức / Trường hợp | Việc decoder thực hiện |
 | --- | --- |
-| HTTP | Giải mã URI, tham số sau dấu `?`, body (theo bảng mã), form nếu body là `application/x-www-form-urlencoded`, thực thể HTML nếu body là chữ |
-| SMTP, `message_type` là `data` (nội dung thư sau lệnh DATA) | Giải mã header và từng phần MIME theo `Content-Transfer-Encoding` |
-| DNS | Không cần giải mã (parser đã đọc tên miền và bản ghi): `not_applicable` |
-| Giao thức khác hoặc lệnh/phản hồi SMTP, có payload | Đọc cả payload thành chữ (`decoded.text`) để kiểm tra bảng mã |
-| Không có payload | Không có gì để giải mã: `not_applicable` |
+| `HTTP` | Giải mã một lượt URI, tách tham số `query`, giải mã `body` theo `Content-Type`/`charset`, tách `form` nếu là `application/x-www-form-urlencoded`, đổi thực thể HTML nếu là nội dung chữ |
+| `SMTP` (`message_type == "data"`) | Gỡ dấu hiệu SMTP (`DATA`, dấu `.` cuối thư, dot-stuffing), giải mã header MIME và từng phần MIME theo `Content-Transfer-Encoding` |
+| `DNS` | Không cần giải mã thêm (`decode_status: "not_applicable"`) |
+| Giao thức khác / lệnh SMTP có payload | Đọc toàn bộ payload theo UTF-8 vào `decoded.text` |
+| Không có payload | Trả `decode_status: "not_applicable"` |
 
-Khi có byte gốc của gói, decoder ưu tiên dùng byte gốc vì chuỗi chữ của parser đã thay byte lỗi bằng ký tự `�`, không còn biết byte nào sai. Event đọc từ file (`--events`) không có byte gốc thì decoder dùng các trường chữ mà parser để lại (`uri`, `headers`, `body`).
+Khi có byte gốc từ gói tin, decoder ưu tiên đọc từ byte gốc để phát hiện chính xác vị trí byte lỗi (trước khi parser thay bằng ``). Khi đọc từ `--events` (`payload=None`), decoder dựng lại dữ liệu từ các trường chữ do parser để lại.
 
-## Cấu trúc `decoded`
+## Cấu trúc trường `decoded`
 
-Mọi event đều có đủ các khóa dưới đây; khóa không dùng tới có giá trị `null`, `[]` hoặc `{}`.
+Mọi event đều có đủ 7 khóa sau (khóa không dùng tới nhận `null`, `[]` hoặc `{}`):
 
 | Khóa | Nội dung | Ví dụ |
 | --- | --- | --- |
 | `uri` | URI HTTP sau khi giải mã `%XX` một lượt | `/search?q=' OR 1=1` |
-| `query` | Các cặp `[tên, giá trị]` sau dấu `?` của URI | `[["q", "' OR 1=1"]]` |
-| `form` | Các cặp `[tên, giá trị]` trong body dạng form | `[["user", "admin'--"]]` |
-| `body` | Body HTTP dạng chữ; với thư SMTP là phần chữ của thư (nối các phần text) | `<script>alert(1)</script>` |
-| `headers` | Header của thư SMTP đã giải mã, tên viết thường | `{"subject": "Báo cáo IDS"}` |
-| `mime_parts` | Từng phần của thư: `content_type`, `charset`, `transfer_encoding`, `filename`, `size`, `body`, `status` | |
-| `text` | Toàn bộ payload đọc thành chữ (gói chưa rõ giao thức, lệnh SMTP) | `hello` |
+| `query` | Danh sách cặp `[tên, giá trị]` sau dấu `?` | `[["q", "' OR 1=1"]]` |
+| `form` | Danh sách cặp `[tên, giá trị]` của body dạng form | `[["user", "admin'--"]]` |
+| `body` | Body HTTP dạng chữ, hoặc phần nội dung chữ nối từ các phần text của thư SMTP | `<script>alert(1)</script>` |
+| `headers` | Header thư SMTP đã giải mã, tên viết thường | `{"subject": "Báo cáo IDS"}` |
+| `mime_parts` | Danh sách từng phần MIME (`content_type`, `charset`, `transfer_encoding`, `filename`, `size`, `body`, `status`) | |
+| `text` | Payload dạng chữ với các gói khác HTTP/SMTP data/DNS | `EHLO mail.test` |
 
-## Trạng thái giải mã
+## Trạng thái `decode_status`
 
-| `decode_status` | Ý nghĩa |
+| Giá trị | Ý nghĩa |
 | --- | --- |
-| `ok` | Giải mã được và không gặp lỗi |
-| `partial` | Có kết quả nhưng gặp lỗi ở một số chỗ, ví dụ byte không hợp lệ đã được thay bằng `�`, chuỗi `%` sai dạng, dữ liệu vượt giới hạn, thư thiếu ranh giới kết thúc |
-| `error` | Có lỗi và không giải mã được phần nào, ví dụ Base64 hỏng, body nén gzip |
-| `not_applicable` | Không có gì cần giải mã |
+| `ok` | Giải mã thành công, không có lỗi |
+| `partial` | Giải mã được một phần nhưng có lỗi (byte sai UTF-8, `%` không đúng `%XX`, cắt vượt `max_payload_bytes`, MIME thiếu boundary đóng, vượt `max_mime_parts`...) |
+| `error` | Gặp lỗi và không giải mã được phần nào (body HTTP nén `gzip`, Base64/encoding MIME hỏng...) |
+| `not_applicable` | Không có dữ liệu cần giải mã |
 
-`decode_errors` liệt kê từng lỗi, có ghi rõ phần nào bị lỗi và vị trí byte sai, ví dụ `Body HTTP: có byte không hợp lệ với bảng mã utf-8 (vị trí 4)`.
+## Quy tắc xử lý chi tiết
 
-## Các quy tắc giải mã
-
-- **Chỉ giải mã một lượt** để không đổi ý nghĩa dữ liệu: `%2527` thành `%27`, `&amp;lt;` thành `&lt;`.
-- **Percent-encoding:** trong URI, dấu `+` giữ nguyên. Trong tham số và form, `+` là khoảng trắng còn `%2B` mới là dấu cộng (quy ước của form HTML). Chuỗi `%` không đúng dạng `%XX` được giữ nguyên và ghi lỗi.
-- **Thực thể HTML** (`&lt;`, `&quot;`, `&#39;`, `&#x3C;`...) chỉ được đổi trong nội dung dạng chữ: `text/...`, `application/xhtml+xml`, `application/xml`, hoặc body không ghi `Content-Type`. JSON, form và dữ liệu nhị phân giữ nguyên vì thực thể HTML không thuộc các định dạng này.
-- **Bảng mã:** đọc theo `charset` trong `Content-Type`, không ghi thì dùng UTF-8 (UTF-8 bao gồm ASCII). Bảng mã lạ thì tạm đọc theo UTF-8 và ghi lỗi. Byte không hợp lệ được thay bằng `�` và ghi lỗi, chương trình không dừng.
-- **MIME:** cách giải mã của từng phần lấy theo header `Content-Transfer-Encoding`, không tự đoán. Base64 thiếu dấu `=` ở cuối được tự thêm; Base64 có ký tự lạ là lỗi. Quoted-Printable có dấu `=` sai dạng thì giữ nguyên chỗ đó và ghi lỗi. Phần dạng chữ được đổi ra chữ (`text/html` còn được đổi thực thể HTML); file đính kèm chỉ ghi kích thước sau giải mã.
-- **Dấu hiệu của SMTP** được bỏ trước khi đọc thư: lệnh `DATA` nằm chung gói, dòng `.` báo hết thư, dấu chấm SMTP chèn thêm vào đầu dòng.
-- **Giới hạn** (đặt trong [cấu hình](../../README.md#cấu-hình)): chỉ đọc tối đa `max_payload_bytes` byte mỗi gói và `max_mime_parts` phần mỗi thư; vượt giới hạn thì ghi lỗi và đánh dấu `partial`.
+- **Giải mã một lượt:** Không giải mã lặp để tránh làm sai lệch dữ liệu tấn công (`%2527` chỉ thành `%27`, `&amp;lt;` chỉ thành `&lt;`).
+- **Percent-encoding và dấu `+`:** Trong `uri`, dấu `+` giữ nguyên; trong `query` và `form`, `+` được đổi thành khoảng trắng còn `%2B` thành `+`. Chuỗi `%` lỗi dạng (`%ZZ`, `%4`) được giữ nguyên và ghi lỗi.
+- **Bảng mã của HTTP body và form:** Đọc theo `charset` khai báo trong `Content-Type`, mặc định dùng `utf-8`. Với form `application/x-www-form-urlencoded`, các byte `%XX` cũng được giải mã trực tiếp theo đúng `charset` này (ví dụ `latin-1`). Bảng mã lạ tạm fallback về UTF-8 kèm thông báo lỗi.
+- **Thực thể HTML:** Chỉ giải mã ở body dạng `text/...`, `application/xhtml+xml`, `application/xml` hoặc khi không ghi `Content-Type`; giữ nguyên ở JSON, form hoặc dữ liệu nhị phân.
+- **MIME:** Chọn bộ giải mã đúng theo `Content-Transfer-Encoding` (`7bit`, `8bit`, `binary`, `base64`, `quoted-printable`). Base64 thiếu `=` ở cuối được tự bổ sung; phần không phải text (file đính kèm) chỉ ghi kích thước `size`.
+- **Giới hạn cấu hình:** Cắt dữ liệu vượt `max_payload_bytes` và dừng duyệt thêm phần MIME sau `max_mime_parts` (xem [cấu hình chung](../../README.md#cấu-hình)).
 
 ## Giới hạn hiện tại
 
-- Chỉ giải mã dữ liệu nằm trong **một gói**. HTTP hoặc thư trải trên nhiều gói chỉ được giải mã phần có trong gói đó (thường bị đánh dấu `partial`).
-- Chưa giải nén body `gzip`/`deflate`, chưa ghép body dạng `chunked`, không giải mã TLS/HTTPS.
-- Header HTTP được dùng như parser đã đọc, không giải mã thêm.
+- Chỉ giải mã trên phạm vi **một gói tin**; HTTP hoặc thư nhiều gói chỉ giải mã phần nằm trong gói hiện tại.
+- Chưa giải nén `Content-Encoding: gzip/deflate`, chưa ghép `Transfer-Encoding: chunked` và chưa giải mã TLS/HTTPS.
 
 [Quay lại kiến trúc chung](../../README.md)

@@ -1,26 +1,28 @@
 # Bộ rule Snort
 
-Thư mục này chứa bộ rule cộng đồng (Community Rules) của Snort, dùng làm đầu vào cho Core Engine. Engine không viết cứng dấu hiệu tấn công nào trong mã nguồn; mọi rule đều đọc từ file `.rules`.
+Thư mục này chứa bộ rule cộng đồng (Community Rules) của Snort dùng để thử nghiệm phần nạp rule của Core Engine. Hệ thống không viết cứng chữ ký tấn công trong code mà đọc hoàn toàn từ các file `.rules`.
 
 | File | Nội dung |
 | --- | --- |
-| `community.rules` | Bộ rule cộng đồng của Snort 2, giữ nguyên, không sửa nội dung |
-| `LICENSE` | Giấy phép GNU GPL phiên bản 2 đi kèm bộ rule |
-| `AUTHORS` | Danh sách tác giả đi kèm bộ rule |
+| `community.rules` | Bộ rule cộng đồng của Snort 2 (giữ nguyên gốc, không chỉnh sửa) |
+| `LICENSE` | Giấy phép GNU GPL v2 đi kèm bộ rule |
+| `AUTHORS` | Danh sách tác giả bộ rule |
 
-## Nguồn
+## Nguồn tải và mã kiểm tra
 
-- Tải từ `https://www.snort.org/downloads/community/community-rules.tar.gz` ngày 02/11/2026.
-- SHA-256 của file nén: `631d4251af4af8528a83fb43f9255ae6cbbce37b853dbe00dbfc9d86e1f6685f`.
-- SHA-256 của `community.rules`: `21d3087b048c849f6484f91fff959f2b6ab343a454df8a766616c5f3e777f2f7`.
+- Nguồn: `https://www.snort.org/downloads/community/community-rules.tar.gz` (tải ngày 02/11/2026).
+- SHA-256 file nén: `631d4251af4af8528a83fb43f9255ae6cbbce37b853dbe00dbfc9d86e1f6685f`.
+- SHA-256 `community.rules`: `21d3087b048c849f6484f91fff959f2b6ab343a454df8a766616c5f3e777f2f7`.
 
-## Kết quả khi nạp vào engine
+## Kết quả khi nạp vào hệ thống
+
+Chạy thử với bộ rule này trên PCAP mẫu:
 
 ```powershell
 python main.py --pcap TEST/extra/snort_community_rules/input.pcap --rules rules/community.rules --output output/snort_events.jsonl --flow-output output/snort_flows.jsonl --detection-output output/snort_detections.jsonl --rule-report output/snort_rule_report.json
 ```
 
-File có 4.038 dòng: 568 rule đang bật, còn lại là comment (phần lớn là rule đã bị Snort tắt sẵn bằng dấu `#`).
+File có 4.038 dòng, trong đó có 568 rule đang bật (còn lại là comment hoặc rule bị tắt sẵn bằng dấu `#`):
 
 | Kết quả | Số rule |
 | --- | ---: |
@@ -28,9 +30,9 @@ File có 4.038 dòng: 568 rule đang bật, còn lại là comment (phần lớn
 | `invalid` | 0 |
 | `unsupported` | 568 |
 
-Cả 568 rule đều đúng cú pháp. Chúng bị bỏ vì quy tắc của bài làm là rule có **bất kỳ** keyword nào ngoài phạm vi đề bài thì bị đánh dấu `unsupported` và không được dùng, mà cả 568 rule đều có `metadata`. Các keyword làm rule bị bỏ nhiều nhất:
+Cả 568 rule đều đúng cú pháp nhưng bị đánh dấu `unsupported` vì có chứa các keyword ngoài phạm vi hỗ trợ (toàn bộ 568 rule đều có `metadata`). Thống kê các keyword gặp nhiều nhất:
 
-| Keyword | Số rule có keyword này |
+| Keyword | Số rule sử dụng |
 | --- | ---: |
 | `metadata` | 568 |
 | `fast_pattern` | 425 |
@@ -39,8 +41,8 @@ Cả 568 rule đều đúng cú pháp. Chúng bị bỏ vì quy tắc của bài
 | `flowbits` | 199 |
 | `pcre` | 185 |
 
-Thống kê đầy đủ nằm trong trường `unsupported_keywords` của file báo cáo, xem [kết quả đã lưu](../TEST/extra/snort_community_rules/README.md).
+Vì nguyên tắc an toàn là bỏ cả rule nếu có thành phần ngoài phạm vi (tránh khớp rộng sai ý định), không rule nào trong file này được đưa vào so khớp. Chi tiết xem trong [kết quả lưu tại TEST/extra/snort_community_rules](../TEST/extra/snort_community_rules/README.md).
 
-Rule viết bằng cú pháp Snort trong phạm vi đề bài vẫn chạy bình thường qua `--rules`, ví dụ các file `input.rules` trong [TEST/BT3](../TEST/BT3/README.md).
+Các rule tự viết trong phạm vi hỗ trợ vẫn chạy bình thường qua `--rules`, xem thêm ví dụ ở [TEST/BT3](../TEST/BT3/README.md).
 
-[Về README chung](../README.md)
+[Về trang chính](../README.md)

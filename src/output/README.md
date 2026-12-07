@@ -1,14 +1,16 @@
-# Output - Ghi event thành JSON Lines
+# Output - Ghi dữ liệu JSON Lines và kiểm tra đường dẫn
 
-Module nhận dictionary từ `main.py` và ghi vào file. Nó không phân tích packet, không nhận diện giao thức và không quyết định event có phải dấu hiệu xâm nhập hay không.
+Module Output chịu trách nhiệm ghi từng bản ghi dạng `dict` xuống file theo định dạng JSON Lines (mỗi dòng một JSON object độc lập) và kiểm tra an toàn đường dẫn đầu ra.
 
-Ở chế độ đầy đủ, `main.py` mở hai writer: một ghi event (`--output`, mặc định `output/ids.jsonl`), một ghi bản tổng kết flow (`--flow-output`, mặc định `output/flows.jsonl`). Chế độ `--parse-only` chỉ mở writer cho event.
+Ở chế độ chạy đầy đủ có nạp rule, `main.py` mở đồng thời 3 writer: event (`--output`, mặc định `output/ids.jsonl`), flow (`--flow-output`, mặc định `output/flows.jsonl`) và Detection Event (`--detection-output`, mặc định `output/detections.jsonl`). Khi chạy `--parse-only` chỉ mở writer cho event.
 
 ## Các file và cách dùng
 
-- `jsonl.py`: cài đặt lớp `JsonLinesWriter`.
-- `paths.py`: hàm `same_file(first, second)` cho biết hai đường dẫn có trỏ tới cùng một file không (kể cả hard link). `main.py` và `report.py` dùng hàm này để file kết quả không ghi đè lên file đầu vào hoặc kho cảnh báo.
-- `__init__.py`: xuất lại lớp `JsonLinesWriter` để có thể import qua package.
+| File | Nội dung |
+| --- | --- |
+| `jsonl.py` | Lớp `JsonLinesWriter`: tạo thư mục cha nếu cần, mở file UTF-8 ở chế độ ghi nối tiếp (`append`), chuyển `dict` thành một dòng JSON và `flush()` ngay sau mỗi lần ghi |
+| `paths.py` | Hàm `same_file(first, second)`: kiểm tra hai đường dẫn có trỏ cùng một file (tính cả đường dẫn tương đối khác nhau và hard link) để `main.py` và `report.py` chặn ghi đè lên file đầu vào hoặc kho cảnh báo |
+| `__init__.py` | Xuất lại `JsonLinesWriter` |
 
 ```python
 from src.output.jsonl import JsonLinesWriter
@@ -18,21 +20,9 @@ with JsonLinesWriter("output/ids.jsonl") as writer:
     writer.write(event)
 ```
 
-Ví dụ trên minh họa cách ghi dictionary; các trường của event được mô tả trong [README chung](../../README.md#3-đọc-kết-quả-đầu-ra), các trường của bản tổng kết flow trong [README Flow Tracker](../flow/README.md#thống-kê-của-mỗi-flow).
+## Lưu ý hoạt động
 
-## Vòng đời file
-
-| Phương thức | Công việc |
-| --- | --- |
-| `__init__(path)` | Lưu đường dẫn, chưa mở file |
-| `__enter__()` | Tạo thư mục cha nếu thiếu, mở file UTF-8 ở chế độ nối tiếp |
-| `write(event)` | Chuyển event thành JSON, thêm xuống dòng và flush |
-| `__exit__(...)` | Đóng file khi ra khỏi khối `with`, kể cả khi có lỗi |
-
-Mỗi event nằm trên một dòng; file không phải một JSON array. Đọc từng dòng rồi dùng JSON parser cho từng dòng.
-
-Flush đẩy dữ liệu khỏi bộ đệm Python; không tương đương cam kết dữ liệu đã được ghi bền vững xuống thiết bị khi mất điện. File được nối thêm nên chạy lại sẽ giữ các dòng cũ. Lớp này không đánh số packet, không chống trùng ID và không xoay vòng file log.
-
-Gọi `write` trước khi mở file bằng `with` sẽ báo lỗi. Lỗi mở/ghi file được truyền về bên gọi; module không tự thử lại. Các lỗi I/O thông thường được `main.py` báo ra stderr.
+- `JsonLinesWriter` mở file ở chế độ nối tiếp (`"a"`), nên chạy nhiều lần cùng một đường dẫn output sẽ ghi tiếp vào cuối file cũ.
+- Gọi `write()` ngoài khối `with` sẽ báo `RuntimeError`. Lỗi I/O khi mở hoặc ghi file được truyền ra cho `main.py` xử lý và trả mã thoát `1`.
 
 [Quay lại kiến trúc chung](../../README.md)
