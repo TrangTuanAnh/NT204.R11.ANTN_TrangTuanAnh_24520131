@@ -109,6 +109,10 @@ def _check_network(event: dict[str, Any], report: CheckReport) -> dict[str, Any]
     check_boolean(network, "more_fragments", report, "network.more_fragments")
     put_in_order(network, NETWORK_FIELDS)
     _check_ip_versions(network, report)
+    if (network["version"] == 4 or (network["src_ip"] and ":" not in network["src_ip"])) \
+            and network["total_length"] is not None and network["total_length"] < 20:
+        report.invalid.append(f"network.total_length không hợp lệ: {network['total_length']!r}")
+        network["total_length"] = None
     if network["more_fragments"] or network["fragment_offset"]:
         report.unsupported.append("Gói IPv4 bị phân mảnh, chưa ghép lại nên không theo dõi flow")
     return network
@@ -157,7 +161,7 @@ def _check_transport(event: dict[str, Any], network: dict[str, Any] | None, repo
         check_tcp_flags(transport, report)
         check_integer(transport, "window", 0, 65535, report, "transport.window")
     else:
-        check_integer(transport, "length", 0, 65535, report, "transport.length")
+        check_integer(transport, "length", 8, 65535, report, "transport.length")
     check_integer(transport, "payload_length", 0, None, report, "transport.payload_length")
     put_in_order(transport, TRANSPORT_FIELDS[protocol])
     if network is not None and network["protocol"] not in (None, _IP_PROTOCOL_NUMBERS[protocol]):

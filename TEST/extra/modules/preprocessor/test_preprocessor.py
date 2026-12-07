@@ -80,9 +80,9 @@ def test_missing_required_field_is_invalid(make_event, section, name):
 
 @pytest.mark.parametrize("section,name,value", [
     ("network", "ttl", 300), ("network", "version", 5), ("network", "more_fragments", "yes"),
-    ("network", "src_ip", "999.0.0.1"), ("transport", "src_port", 65536), ("transport", "dst_port", True),
-    ("transport", "sequence", 2**32), ("transport", "flags", "XYZ"), ("transport", "window", -1),
-    ("transport", "payload_length", "5"),
+    ("network", "src_ip", "999.0.0.1"), ("network", "total_length", 19), ("transport", "src_port", 65536),
+    ("transport", "dst_port", True), ("transport", "sequence", 2**32), ("transport", "flags", "XYZ"),
+    ("transport", "window", -1), ("transport", "payload_length", "5"),
 ])
 def test_wrong_values_are_invalid_and_set_to_null(make_event, section, name, value):
     event = make_event()
@@ -91,6 +91,17 @@ def test_wrong_values_are_invalid_and_set_to_null(make_event, section, name, val
     assert event["preprocess_status"] == "invalid"
     assert event[section][name] is None
     assert repr(value) in event["reason"][0]
+
+
+def test_minimum_ipv4_and_udp_lengths(make_event):
+    bad_udp = make_event(protocol="UDP", transport={"protocol": "UDP", "src_port": 53, "dst_port": 53,
+                                                    "length": 4, "payload_length": 0})
+    assert prepare(bad_udp)["preprocess_status"] == "invalid"
+
+    ok_udp = make_event(protocol="UDP", transport={"protocol": "UDP", "src_port": 53, "dst_port": 53,
+                                                   "length": 8, "payload_length": 0})
+    ok_udp["network"]["total_length"] = 20
+    assert prepare(ok_udp)["preprocess_status"] == "valid"
 
 
 def test_wrong_captured_length_is_invalid(make_event):
