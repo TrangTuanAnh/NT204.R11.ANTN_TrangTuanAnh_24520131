@@ -103,7 +103,10 @@ def _read_option(name: str, value: str | None, fields: dict[str, Any], contents:
                     raise ValueError("phải đứng sau một content")
                 contents[-1] = _apply_modifier(contents[-1], name, value, has_previous=len(contents) > 1)
         elif name == "msg":
-            fields["msg"] = _read_quoted_text(value)
+            message = _read_quoted_text(value)
+            if not message.strip():
+                raise ValueError("không được để trống")
+            fields["msg"] = message
         elif name == "classtype":
             if value is None or not _CLASSTYPE.match(value):
                 raise ValueError("phải là một tên phân loại")

@@ -25,7 +25,7 @@ def parse_header(text: str, variables: dict[str, str], problems: RuleProblems) -
 
     Trả các trường để tạo Rule; trả None nếu có phần sai. Mọi vấn đề được ghi vào problems.
     """
-    parts = text.split()
+    parts = _split_header(text)
     if len(parts) != 7:
         problems.invalid.append(f"Header phải có đủ 7 phần, đang có {len(parts)}: {text.strip()!r}")
         return None
@@ -89,9 +89,30 @@ def _parse_group(text: str, variables: dict[str, str], read_item: Callable[[str]
             raise ValueError("danh sách thiếu dấu ]")
         groups = [_parse_group(item, variables, read_item, nesting + 1) for item in _split_list(text[1:-1])]
         return _merge(groups)
-    if text == "any":
+    if text.lower() == "any":
         return (), ()
     return (read_item(text),), ()
+
+
+def _split_header(text: str) -> list[str]:
+    """Tách header theo khoảng trắng ở ngoài cặp ngoặc vuông để không cắt đứt danh sách có dấu cách."""
+    parts: list[str] = []
+    current: list[str] = []
+    depth = 0
+    for character in text:
+        if character == "[":
+            depth += 1
+        elif character == "]" and depth > 0:
+            depth -= 1
+        if character.isspace() and depth == 0:
+            if current:
+                parts.append("".join(current))
+                current = []
+        else:
+            current.append(character)
+    if current:
+        parts.append("".join(current))
+    return parts
 
 
 def _negate(group: tuple[tuple[Any, ...], tuple[Any, ...]]) -> tuple[tuple[Any, ...], tuple[Any, ...]]:

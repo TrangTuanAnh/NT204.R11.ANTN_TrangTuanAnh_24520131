@@ -58,12 +58,12 @@ def read_rule_file(path: str) -> tuple[list[RuleLine], FileSummary]:
     start_line = 0
     for number, raw_line in enumerate(text.splitlines(), start=1):
         line = raw_line.strip()
+        if line.startswith("#"):
+            summary.comment_lines += 1
+            continue
         if not pending:
             if not line:
                 summary.blank_lines += 1
-                continue
-            if line.startswith("#"):
-                summary.comment_lines += 1
                 continue
             start_line = number
         if line.endswith("\\"):

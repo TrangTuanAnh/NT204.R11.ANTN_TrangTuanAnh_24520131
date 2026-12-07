@@ -33,6 +33,15 @@ def test_header_with_any_values():
     assert rule.destination_ports.is_any
     assert (rule.sid, rule.rev, rule.msg, rule.file, rule.line) == (1, 2, "x", "a.rules", 7)
 
+    upper_any = valid('msg:"x"; sid:2;', "ALERT TCP ANY ANY -> ANY ANY")
+    assert upper_any.source.is_any and upper_any.destination_ports.is_any
+
+
+def test_header_allows_spaces_inside_brackets():
+    rule = valid('msg:"x"; sid:1;', "alert tcp [10.0.0.1, 10.0.0.2] any -> any [80, 443]")
+    assert rule.source.contains("10.0.0.1") and rule.source.contains("10.0.0.2")
+    assert rule.destination_ports.single_ports() == [80, 443]
+
 
 def test_header_with_single_ip_cidr_port_and_range():
     rule = valid('msg:"x"; sid:1;', "alert udp 10.0.0.5 1024:65535 <> 192.168.1.0/24 53")
@@ -131,6 +140,8 @@ def test_variable_pointing_to_itself_does_not_hang():
     ('alert tcp any any -> any 80 (msg:"x"; sid:0;)', "Keyword sid không hợp lệ"),
     ('alert tcp any any -> any 80 (msg:"x"; sid:1; sid:2;)', "xuất hiện nhiều lần"),
     ('alert tcp any any -> any 80 (msg:x; sid:1;)', "Keyword msg không hợp lệ"),
+    ('alert tcp any any -> any 80 (msg:""; sid:1;)', "Keyword msg không hợp lệ"),
+    ('alert tcp any any -> any 80 (msg:"   "; sid:1;)', "Keyword msg không hợp lệ"),
     ('alert tcp any any -> any 80 (msg:"x"; sid:1; rev:a;)', "Keyword rev không hợp lệ"),
     ('alert tcp any any -> any 80 (msg:"x"; sid:1; priority:a;)', "Keyword priority không hợp lệ"),
     ('alert tcp any any -> any 80 (msg:"x"; sid:1; classtype:"a b";)', "Keyword classtype không hợp lệ"),
