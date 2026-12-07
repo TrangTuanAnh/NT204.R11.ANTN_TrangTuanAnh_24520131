@@ -270,6 +270,27 @@ def test_decoded_html_body_is_searched(make_event):
     assert verdict(make_rule('content:"<script>";'), event) == MATCH
 
 
+def test_decoded_form_query_and_normalized_uri_are_searched(make_event):
+    event = http_event(
+        make_event,
+        method="POST",
+        uri="/public/x/../secret?q=union+select",
+        uri_normalized="/public/secret?q=union+select",
+        body="user=%27+OR+1%3D1",
+    )
+    event["decoded"] = {
+        "uri": "/public/x/../secret?q=union+select",
+        "query": [["q", "union select"]],
+        "form": [["user", "' OR 1=1"]],
+        "body": "user=%27+OR+1%3D1",
+    }
+    raw = b"POST /public/x/../secret?q=union+select HTTP/1.1\r\nHost: a.test\r\n\r\nuser=%27+OR+1%3D1"
+    assert verdict(make_rule('content:"\' OR 1=1";'), event, payload=raw) == MATCH
+    assert verdict(make_rule('content:"union select";'), event, payload=raw) == MATCH
+    assert verdict(make_rule('content:"/public/secret";'), event, payload=raw) == MATCH
+    assert verdict(make_rule('content:"POST /public/secret";'), event, payload=raw) == MATCH
+
+
 def test_dns_names_are_searched(make_event):
     event = make_event(protocol="UDP", application={
         "protocol": "DNS", "questions": [{"name": "evil.example.test", "type": 1}],

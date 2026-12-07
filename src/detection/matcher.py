@@ -251,15 +251,37 @@ def _header_lines(headers: Any) -> list[str]:
 
 
 def _http_text(application: dict[str, Any], decoded: dict[str, Any]) -> str:
-    """Thông điệp HTTP với URI và body đã giải mã; event thiếu bản giải mã thì dùng bản gốc."""
+    """Thông điệp HTTP với URI, query, form và body đã giải mã; event thiếu bản giải mã thì dùng bản gốc."""
     if application.get("message_type") == "response":
         first = f"{_text(application.get('version'))} {_text(application.get('status_code'))} " \
                 f"{_text(application.get('reason'))}"
+        uri = None
     else:
         uri = decoded.get("uri") or application.get("uri")
         first = f"{_text(application.get('method'))} {_text(uri)} {_text(application.get('version'))}"
     body = decoded.get("body") if decoded.get("body") is not None else application.get("body")
-    return "\r\n".join([first, *_header_lines(application.get("headers")), "", _text(body)])
+    lines = [first, *_header_lines(application.get("headers")), "", _text(body)]
+    # Nối thêm bản chuẩn hóa URI, tham số query và form đã giải mã (khi khác bản gốc) để rule vẫn bắt được.
+    if application.get("message_type") != "response":
+        uri_norm = application.get("uri_normalized")
+        if isinstance(uri_norm, str) and uri_norm and uri_norm != uri:
+            lines.append(f"{_text(application.get('method'))} {uri_norm} {_text(application.get('version'))}".strip())
+        query_text = _pairs_text(decoded.get("query"))
+        if query_text and query_text not in _text(uri):
+            lines.append(query_text)
+    form_text = _pairs_text(decoded.get("form"))
+    if form_text and form_text != _text(body):
+        lines.append(form_text)
+    return "\r\n".join(lines)
+
+
+def _pairs_text(pairs: Any) -> str:
+    """Ghép danh sách cặp [tên, giá trị] của query hoặc form thành chuỗi 'tên=giá trị&...'."""
+    if not isinstance(pairs, list):
+        return ""
+    items = [f"{_text(item[0])}={_text(item[1])}" for item in pairs
+             if isinstance(item, (list, tuple)) and len(item) == 2]
+    return "&".join(items)
 
 
 def _smtp_text(application: dict[str, Any], decoded: dict[str, Any]) -> str:
