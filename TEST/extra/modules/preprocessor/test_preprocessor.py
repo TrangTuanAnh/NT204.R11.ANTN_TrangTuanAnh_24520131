@@ -52,6 +52,7 @@ def test_dns_names_and_answer_data_are_normalized(make_event):
 @pytest.mark.parametrize("value,seconds", [
     (1700000000, 1700000000.0), (1.5, 1.5), ("1700000000.5", 1700000000.5),
     ("2026-10-02T07:00:00+07:00", 1790899200.0), ("2026-10-02T00:00:00Z", 1790899200.0),
+    ("2026-10-02t00:00:00z", 1790899200.0),
 ])
 def test_valid_timestamps_become_unix_seconds(make_event, value, seconds):
     event = prepare(make_event(timestamp=value))

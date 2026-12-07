@@ -57,6 +57,7 @@ def test_bad_required_field_is_rejected_with_its_name(name, value):
 
 @pytest.mark.parametrize("text, seconds", [
     ("1970-01-01T00:16:40+00:00", 1000.0), ("1970-01-01T00:16:40Z", 1000.0),
+    ("1970-01-01t00:16:40z", 1000.0), ("1000.5", 1000.5),
     ("1970-01-01T07:16:40+07:00", 1000.0), ("1970-01-01 00:16:40", 1000.0),
 ])
 def test_iso_timestamp_is_converted(text, seconds):
@@ -65,9 +66,11 @@ def test_iso_timestamp_is_converted(text, seconds):
 
 def test_values_are_normalized():
     values = check_detection(detection(sid="100002", priority="3", src_ip=" 2001:DB8:0:0::1 ", protocol="tcp",
-                                       application_protocol="http", msg="  co khoang trang  ")).values
+                                       classtype="Trojan-Activity", application_protocol="http",
+                                       msg="  co khoang trang  ")).values
     assert (values["sid"], values["priority"], values["src_ip"]) == (100002, 3, "2001:db8::1")
-    assert (values["protocol"], values["application_protocol"], values["msg"]) == ("TCP", "HTTP", "co khoang trang")
+    assert (values["classtype"], values["protocol"], values["application_protocol"], values["msg"]) == (
+        "trojan-activity", "TCP", "HTTP", "co khoang trang")
 
 
 @pytest.mark.parametrize("name, value", [

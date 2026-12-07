@@ -12,8 +12,8 @@ _SECONDS_NUMBER = re.compile(r"^\d+(\.\d+)?$")
 # Người dùng ghi thời gian chi tiết tới đâu thì mốc kết thúc tính hết đơn vị đó (giây).
 _PRECISIONS = (
     (re.compile(r"^\d{4}-\d{2}-\d{2}$"), 86400),
-    (re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})?$"), 60),
-    (re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})?$"), 1),
+    (re.compile(r"^\d{4}-\d{2}-\d{2}[ Tt]\d{2}:\d{2}(?:[Zz]|[+-]\d{2}:\d{2})?$"), 60),
+    (re.compile(r"^\d{4}-\d{2}-\d{2}[ Tt]\d{2}:\d{2}:\d{2}(?:[Zz]|[+-]\d{2}:\d{2})?$"), 1),
 )
 
 
@@ -29,7 +29,8 @@ def parse_time(text: str, zone: timezone, end: bool = False) -> float:
         if _SECONDS_NUMBER.match(text):
             stamp = float(text)
         else:
-            moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            iso_text = f"{text[:-1]}+00:00" if text.endswith(("Z", "z")) else text
+            moment = datetime.fromisoformat(iso_text)
             stamp = (moment if moment.tzinfo else moment.replace(tzinfo=zone)).timestamp()
             if end:
                 span = next((seconds for pattern, seconds in _PRECISIONS if pattern.match(text)), None)

@@ -65,7 +65,8 @@ def normalize_timestamp(value: Any) -> float:
 def _iso_seconds(text: str) -> float:
     """Đổi chuỗi thời gian ISO 8601 có múi giờ (chữ Z nghĩa là giờ UTC) thành số giây Unix."""
     try:
-        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        iso_text = f"{text[:-1]}+00:00" if text.endswith(("Z", "z")) else text
+        moment = datetime.fromisoformat(iso_text)
     except ValueError:
         raise ValueError("không đọc được dạng thời gian") from None
     if moment.tzinfo is None:

@@ -187,10 +187,11 @@ class Config:
         merged = {str(int(key)): _severity_name(value, "severity_by_priority") for key, value in table.items()}
         object.__setattr__(self, "severity_by_priority", {**DEFAULT_SEVERITY_BY_PRIORITY, **merged})
         classtypes = self.classtype_priority
-        if not isinstance(classtypes, dict) or not all(type(value) is int and value >= 0
-                                                       for value in classtypes.values()):
+        if not isinstance(classtypes, dict) or not all(isinstance(key, str) and key.strip() and type(value) is int and value >= 0
+                                                       for key, value in classtypes.items()):
             raise ValueError("classtype_priority phai la object voi gia tri la so nguyen khong am")
-        object.__setattr__(self, "classtype_priority", {**DEFAULT_CLASSTYPE_PRIORITY, **classtypes})
+        normalized_classtypes = {key.strip().lower(): value for key, value in classtypes.items()}
+        object.__setattr__(self, "classtype_priority", {**DEFAULT_CLASSTYPE_PRIORITY, **normalized_classtypes})
 
         if not isinstance(self.suppressed_sids, list) or not all(type(sid) is int for sid in self.suppressed_sids):
             raise ValueError("suppressed_sids phai la danh sach so nguyen")

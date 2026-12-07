@@ -65,6 +65,8 @@ def check_detection(data: Any) -> CheckResult:
         values[name] = _optional(data, name, _read_number, reasons)
     for name in ("classtype", "application_protocol", "flow_id"):
         values[name] = _optional(data, name, _read_text, reasons)
+    if values["classtype"]:
+        values["classtype"] = values["classtype"].lower()
     if values["application_protocol"]:
         values["application_protocol"] = values["application_protocol"].upper()
     return CheckResult(PARTIAL if reasons else VALID, values, reasons)
@@ -87,13 +89,18 @@ def _problem(name: str, raw: Any) -> str:
 
 
 def _read_timestamp(value: Any) -> float | None:
-    """Thời điểm là số giây từ năm 1970, hoặc chuỗi ISO 8601 (không ghi múi giờ thì hiểu là UTC)."""
+    """Thời điểm là số giây từ năm 1970, chuỗi số hoặc chuỗi ISO 8601 (thiếu múi giờ thì hiểu là UTC)."""
     if isinstance(value, str):
+        text = value.strip()
         try:
-            moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-            value = (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp()
-        except (ValueError, OverflowError, OSError):
-            return None
+            value = float(text)
+        except ValueError:
+            try:
+                iso_text = f"{text[:-1]}+00:00" if text.endswith(("Z", "z")) else text
+                moment = datetime.fromisoformat(iso_text)
+                value = (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp()
+            except (ValueError, OverflowError, OSError):
+                return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     if not 0 <= value <= LARGEST_TIMESTAMP or not math.isfinite(value):

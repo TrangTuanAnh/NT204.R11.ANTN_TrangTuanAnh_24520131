@@ -38,7 +38,7 @@ class SeverityPolicy:
         source = FROM_PRIORITY
         if priority is None:
             source = FROM_CLASSTYPE
-            priority = self._by_classtype.get(classtype) if classtype else None
+            priority = self._by_classtype.get(classtype.lower()) if classtype else None
         severity = self._by_priority.get(str(priority)) if priority is not None else None
         if severity is None:
             return self._default, FROM_DEFAULT
