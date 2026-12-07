@@ -142,8 +142,10 @@ def test_alert_files_must_not_overwrite_inputs(tmp_path, option):
 
 def test_unusable_store_exits_with_one(tmp_path, arguments, capsys):
     (tmp_path / "alerts.db").write_bytes(b"rac" * 100)
-    assert main.main(arguments + alert_options(tmp_path)) == 1
+    log = tmp_path / "logs" / "alerts.txt"
+    assert main.main([*arguments, *alert_options(tmp_path), "--alert-log", str(log)]) == 1
     assert "kho canh bao" in capsys.readouterr().err
+    assert not log.exists()
 
 
 def test_interface_listing_still_needs_no_rules(monkeypatch, capsys):

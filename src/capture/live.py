@@ -98,6 +98,8 @@ def _capture_with_idle_checks(options: dict[str, Any], process_packet: Callable[
                 sniffer.stop()
             except Exception:
                 pass  # luồng bắt gói vừa tự dừng hoặc chưa kịp mở card
+        if sniffer.thread is not None and sniffer.thread.is_alive():
+            sniffer.thread.join(timeout=2.0)
 
     if sniffer.error is not None:
         raise sniffer.error

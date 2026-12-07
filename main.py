@@ -183,32 +183,33 @@ def _alerting(args: argparse.Namespace, config: Config) -> Iterator[AlertManager
         return
     storage_type, store = storage_for(config, args.alert_store)
     zone = parse_timezone(config.report_timezone)
-    if args.alert_log:
-        args.alert_log.parent.mkdir(parents=True, exist_ok=True)
-    log_file = args.alert_log.open("a", encoding="utf-8") if args.alert_log else nullcontext()
-    with open_repository(storage_type, store) as repository, log_file as log:
-        for warning in repository.warnings:
-            print(printable(f"Alert: {warning}", sys.stderr), file=sys.stderr)
+    with open_repository(storage_type, store) as repository:
+        if args.alert_log:
+            args.alert_log.parent.mkdir(parents=True, exist_ok=True)
+        log_file = args.alert_log.open("a", encoding="utf-8") if args.alert_log else nullcontext()
+        with log_file as log:
+            for warning in repository.warnings:
+                print(printable(f"Alert: {warning}", sys.stderr), file=sys.stderr)
 
-        def show(alert: Alert) -> None:
-            """In và ghi một dòng ngắn cho mỗi cảnh báo mới, ngay khi được tạo."""
-            line = format_alert(alert, zone)
-            if args.show_alerts:
-                print(printable(line, sys.stdout), flush=True)
-            if log is not None:
-                log.write(line + "\n")
-                log.flush()
+            def show(alert: Alert) -> None:
+                """In và ghi một dòng ngắn cho mỗi cảnh báo mới, ngay khi được tạo."""
+                line = format_alert(alert, zone)
+                if args.show_alerts:
+                    print(printable(line, sys.stdout), flush=True)
+                if log is not None:
+                    log.write(line + "\n")
+                    log.flush()
 
-        manager = AlertManager(config, repository, on_new=show)
-        try:
-            yield manager
-        finally:
-            manager.flush()
-            _write_alert_summary(args.alert_summary or _DEFAULT_ALERT_SUMMARY, manager, storage_type)
-            counts = manager.counts
-            print(f"Alert: nhan {counts['received']} detection, tao {counts['created']}, "
-                  f"gom {counts['aggregated']}, loc {counts['filtered']}, tu choi {counts['rejected']}; "
-                  f"kho {store}", file=sys.stderr)
+            manager = AlertManager(config, repository, on_new=show)
+            try:
+                yield manager
+            finally:
+                manager.flush()
+                _write_alert_summary(args.alert_summary or _DEFAULT_ALERT_SUMMARY, manager, storage_type)
+                counts = manager.counts
+                print(f"Alert: nhan {counts['received']} detection, tao {counts['created']}, "
+                      f"gom {counts['aggregated']}, loc {counts['filtered']}, tu choi {counts['rejected']}; "
+                      f"kho {store}", file=sys.stderr)
 
 
 def _write_alert_summary(path: Path, manager: AlertManager, storage_type: str) -> None:

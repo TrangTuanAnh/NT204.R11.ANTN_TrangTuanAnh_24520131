@@ -143,3 +143,21 @@ def test_capture_live_chooses_plain_sniff_without_idle_check(monkeypatch):
     live.capture_live("eth0", lambda packet, timestamp: None, timeout=7)
     live.capture_live("eth0", lambda packet, timestamp: None, timeout=9, on_idle=lambda: None, idle_interval=2.5)
     assert calls == [("sniff", "eth0", 7), ("idle", 2.5, 9, False)]
+
+
+def test_capture_waits_for_thread_even_if_stop_raises(fake_sniffer, monkeypatch):
+    class SlowStopSniffer(FakeSniffer):
+        """Giả lập stop() báo lỗi nhưng luồng vẫn đang kết thúc dở."""
+
+        def stop(self):
+            self.stopped = True
+            raise RuntimeError("stop failed")
+
+    created = []
+    monkeypatch.setattr(fake_sniffer, "delay", 0.05)
+    monkeypatch.setattr(live, "_ReportingSniffer",
+                        lambda **options: created.append(SlowStopSniffer(**options)) or created[-1])
+    with pytest.raises(ValueError, match="idle failed"):
+        live._capture_with_idle_checks({}, lambda packet, timestamp: None,
+                                       lambda: (_ for _ in ()).throw(ValueError("idle failed")), interval=0.01)
+    assert not created[0].thread.is_alive()
