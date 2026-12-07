@@ -156,6 +156,11 @@ def test_dsize_uses_payload_when_length_field_is_missing(make_event):
     assert verdict(make_rule("dsize:3;"), event) == NO_MATCH
 
 
+def test_dsize_does_not_assume_zero_for_packets_without_tcp_or_udp(make_event):
+    event = make_event(transport=None)
+    assert verdict(make_rule("dsize:0;", "alert ip any any -> any any"), event, payload=b"") == NO_MATCH
+
+
 # ------------------------------------------------------------------ content
 
 @pytest.mark.parametrize("options,payload,expected", [

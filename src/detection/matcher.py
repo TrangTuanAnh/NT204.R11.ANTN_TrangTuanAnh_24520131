@@ -61,7 +61,8 @@ class PacketView:
         self.destination_port = transport.get("dst_port") if has_ports else None
         self.flags = transport.get("flags") if self.protocol == "TCP" else None
         size = transport.get("payload_length")
-        self.payload_size = len(payload) if size is None and payload is not None else size
+        # extract_payload chỉ trích dữ liệu sau TCP/UDP; với ICMP hay gói IP khác, b"" không phải kích thước thật.
+        self.payload_size = len(payload) if size is None and has_ports and payload is not None else size
 
     @cached_property
     def buffers(self) -> list[_Buffer]:
