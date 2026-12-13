@@ -1,43 +1,35 @@
-# Kiểm thử mở rộng (`TEST/extra`)
+# Kiểm thử mở rộng
 
-Thư mục này chứa các bài kiểm thử bổ sung ngoài danh sách ca bắt buộc của [BT1](../BT1/README.md), [BT2](../BT2/README.md), [BT3](../BT3/README.md) và [BT4](../BT4/README.md).
+Thư mục này chứa các kiểm thử ngoài những ca mà đề bài yêu cầu.
 
-| Thư mục | Nội dung | Liên quan |
-| --- | --- | --- |
-| [live_capture](live_capture/README.md) | Bắt gói thực tế trên Wi-Fi qua Npcap (chạy thủ công, không nằm trong pytest) | BT1 |
-| [snort_community_rules](snort_community_rules/README.md) | Nạp nguyên bộ `rules/community.rules` (ca bổ sung **B1** của BT3) | BT3 |
-| [mixed_traffic](mixed_traffic/README.md) | Hai bộ traffic tổng hợp ~2.000 gói kiểm tra nhiều flow đan xen, quét port, SYN flood và tấn công web | BT1–BT3 |
-| [alert_report_traffic](alert_report_traffic/README.md) | Kiểm tra đầu-cuối Alert và Report trên bộ traffic lớn `scan_and_attack` | BT4 |
-| [modules](modules) | Bộ unit test chi tiết theo từng module trong `src/` | BT1–BT4 |
-
-## Ca bổ sung B1 - Bộ rule cộng đồng Snort
-
-| Ca kiểm thử | Nội dung xác nhận | Kết quả quan sát | Đối chiếu |
-| --- | --- | --- | --- |
-| [B1 Bộ rule Snort](snort_community_rules/README.md) | Nạp `rules/community.rules` không làm dừng chương trình | 568 rule đều đúng cú pháp nhưng dùng keyword ngoài phạm vi nên xếp `unsupported`, thoát mã `0` | ĐẠT (10/10) |
-
-Có thể chạy lại ca này bằng `python TEST/BT3/run_cases.py --case B1 --overwrite` và đối chiếu tự động qua [test_bt3_cases.py](../BT3/test_bt3_cases.py).
-
-## Bộ unit test theo module (775 test)
-
-Tất cả unit test dưới `TEST/extra/modules/` dùng dữ liệu tạo sẵn trong bộ nhớ hoặc PCAP/event tổng hợp (kèm fixture trong [conftest.py](../conftest.py)), không gửi gói ra mạng thật.
-
-| Thư mục | Phạm vi kiểm tra | Số test |
-| --- | --- | ---: |
-| [modules/capture](modules/capture) | Đọc JSON Lines và bắt live với mock `AsyncSniffer` | 12 |
-| [modules/parser](modules/parser) | Trích payload, Ethernet padding, HTTP, DNS (gồm MX/SOA/SRV) và SMTP | 11 |
-| [modules/decoder](modules/decoder) | Decode URI/query/form (gồm charset), HTML entity, MIME, bảng mã và giới hạn byte | 37 |
-| [modules/preprocessor](modules/preprocessor) | Kiểm tra trường hợp lệ, kích thước header, chuẩn hóa và chính sách `skip`/`drop` | 74 |
-| [modules/flow](modules/flow) | Flow hai chiều, máy trạng thái TCP, timeout, bảng đầy và gói lệch thứ tự thời gian | 33 |
-| [modules/rules](modules/rules) | Nạp file rule, phân loại `valid`/`invalid`/`unsupported`, chỉ mục và báo cáo nạp rule | 180 |
-| [modules/detection](modules/detection) | So khớp header, flow, flags, dsize, content (tối ưu quay lui, đa buffer) và Detection Event | 123 |
-| [modules/pipeline](modules/pipeline) | Tích hợp pipeline, cô lập lỗi và CLI `main.py` | 71 |
-| [modules/alert](modules/alert) | Cấu hình, kiểm tra đầu vào, severity, lọc, gom nhóm, SQLite/JSONL và định dạng in | 183 |
-| [modules/report](modules/report) | Phân tích khoảng thời gian, thống kê báo cáo và CLI `report.py` | 51 |
+| Thư mục | Nội dung |
+| --- | --- |
+| [mixed_traffic](mixed_traffic/README.md) | Hai bộ lưu lượng khoảng 2.000 gói, nhiều kết nối xen kẽ, có quét cổng, SYN flood và tấn công web |
+| [alert_report_traffic](alert_report_traffic/README.md) | Chạy từ gói tin đến báo cáo trên một trong hai bộ trên |
+| [snort_community_rules](snort_community_rules/README.md) | Nạp bộ rule cộng đồng của Snort (ca B1 của Bài tập 3) |
+| [live_capture](live_capture/README.md) | Bắt gói trên card Wi-Fi thật, chạy thủ công |
+| [modules](modules) | 775 bài kiểm thử cho từng module |
 
 ```powershell
-python -m pytest TEST/extra                # chạy toàn bộ phần mở rộng
-python -m pytest TEST/extra/modules/flow   # chạy riêng unit test một module
+python -m pytest TEST/extra                # toàn bộ phần mở rộng
+python -m pytest TEST/extra/modules/flow   # riêng một module
 ```
 
-[Về README kiểm thử](../README.md)
+## Kiểm thử từng module
+
+Các bài này dùng dữ liệu tạo trong bộ nhớ hoặc gói tin tổng hợp, không gửi gói ra mạng.
+
+| Module | Nội dung kiểm tra | Số bài |
+| --- | --- | ---: |
+| capture | Đọc file JSON Lines, bắt gói trực tiếp với bộ bắt gói giả lập | 12 |
+| parser | Tách dữ liệu, HTTP, DNS, SMTP | 11 |
+| decoder | URI, form, HTML, thư điện tử, bảng mã, giới hạn kích thước | 37 |
+| preprocessor | Trường hợp lệ và không hợp lệ, chuẩn hóa, phân loại event | 74 |
+| flow | Ghép hai chiều, trạng thái TCP, hết hạn, bảng đầy, gói sai thứ tự | 33 |
+| rules | Đọc file, kiểm tra cú pháp, chỉ mục, báo cáo nạp rule | 180 |
+| detection | Từng điều kiện của rule, tìm chuỗi, tạo Detection Event | 123 |
+| pipeline | Kết hợp các bước, xử lý lỗi, dòng lệnh `main.py` | 71 |
+| alert | Kiểm tra đầu vào, mức nghiêm trọng, lọc, gộp, lưu trữ | 183 |
+| report | Khoảng thời gian, số liệu, dòng lệnh `report.py` | 51 |
+
+[Về trang kiểm thử](../README.md)
