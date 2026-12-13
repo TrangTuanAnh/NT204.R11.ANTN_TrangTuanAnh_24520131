@@ -1,18 +1,6 @@
-# Detection - So khớp rule và sinh Detection Event
+# Detection
 
-Module Detection nhận event đã chuẩn hóa từ [Preprocessor](../preprocessor/README.md), ngữ cảnh flow từ [Flow Tracker](../flow/README.md), payload gốc (nếu có) và kho rule từ [Rules](../rules/README.md) để đánh giá và sinh bản ghi Detection Event cho mọi rule khớp.
-
-```text
-Event + Flow context + Payload -> RuleEvaluator -> RuleRepository.candidates -> match_rule -> Detection Event
-```
-
-## Các file và cách gọi
-
-| File | Vai trò |
-| --- | --- |
-| `evaluator.py` | `RuleEvaluator`: lọc event đủ điều kiện, lấy rule ứng viên, chạy so khớp và đếm thống kê |
-| `matcher.py` | `match_rule` và `PacketView`: kiểm tra lần lượt header -> flow -> gói tin -> content |
-| `generator.py` | `build_detection_event`: ghép thông tin rule, gói và chi tiết phần khớp thành dict Detection Event |
+Detection so khớp từng event với các rule đã nạp. Mỗi lần khớp cho một bản ghi gọi là Detection Event.
 
 ```python
 from src.detection.evaluator import RuleEvaluator
@@ -23,47 +11,48 @@ for rule, result in evaluator.evaluate(event, flow_context, payload):
     detection = build_detection_event(rule, result, event, flow_context)
 ```
 
-## Rule Evaluation Engine (`evaluator.py`)
+`evaluator.py` chọn rule cần xét cho mỗi event, `matcher.py` kiểm tra một rule có khớp hay không, `generator.py` tạo Detection Event.
 
-- Chỉ đánh giá các event có `src_ip` và `dst_ip` đọc được, không bị `preprocess_status == "invalid"` và không bị `processing_action == "drop"`.
-- Các gói IP không theo dõi flow (như ICMP hoặc gói IPv4 phân mảnh) vẫn được đưa qua rule `ip`; nếu rule có điều kiện `flow` thì không khớp.
-- Đánh giá **tất cả** rule ứng viên (không dừng ở rule khớp đầu tiên), nên một gói có thể tạo nhiều Detection Event.
-- Lưu bộ đếm `stats` (`events_seen`, `events_evaluated`, `events_skipped`, `candidate_rules`, `content_checks`, `matches`, `rejected` theo từng bước `header`/`flow`/`packet`/`content`, `errors`) để xuất ra mục `engine` trong `--rule-report`.
+## Chọn rule cần xét
 
-## Thứ tự kiểm tra trong Rule Matching Engine (`matcher.py`)
+Event được xét khi có địa chỉ IP nguồn và đích, đồng thời không bị [Preprocessor](../preprocessor/README.md) đánh dấu `invalid` hoặc `drop`. Gói ICMP và gói phân mảnh vẫn được so với rule `ip`.
 
-`match_rule(rule, packet)` kiểm tra từ điều kiện nhẹ tới điều kiện tốn chi phí nhất:
+Mọi rule ứng viên đều được kiểm tra, không dừng ở rule khớp đầu tiên, nên một gói có thể cho nhiều Detection Event. Số event đã xét, số rule đã thử và số rule trượt ở mỗi bước được ghi trong mục `engine` của báo cáo rule.
 
-| Bước | Điều kiện kiểm tra | Ghi vào `failed_at` khi trượt |
-| --- | --- | --- |
-| 1. Header | Giao thức (`tcp`/`udp`/`ip`), IP nguồn/đích, port nguồn/đích, chiều `->` hoặc `<>` (khớp chiều ngược đặt `reversed_direction: true`) | `header` |
-| 2. Flow | `to_server`, `to_client`, `established`, `not_established` theo `flow_context` | `flow` |
-| 3. Packet | Cờ TCP (`flags`) và kích thước payload (`dsize`) | `packet` |
-| 4. Content | Tìm tuần tự các `content` (và điều kiện vị trí/`nocase`/`!`) | `content` |
+## Thứ tự kiểm tra
 
-### Chi tiết các điều kiện
+Các điều kiện được kiểm tra theo thứ tự dưới đây và dừng ngay khi có điều kiện không thỏa. Tìm chuỗi tốn thời gian nhất nên đặt sau cùng.
 
-- **Flow:** `to_server` khớp khi `direction == "forward"`; `established` đúng sau khi TCP hoàn tất bắt tay (vẫn giữ `true` khi ở `CLOSING`/`CLOSED`/`RESET`); UDP luôn có `established == false`. Gói không có `flow_context` sẽ trượt mọi rule có `flow`.
-- **Flags:** Chỉ áp dụng cho gói TCP (`flags` bỏ qua chữ `N` và các cờ liệt kê sau dấu phẩy như `flags:S,CE`). Hỗ trợ `flags:SA` (khớp chính xác), `+A` (chứa đủ), `*FR` (có ít nhất một), `!R` (không chứa), `0` (không có cờ nào) và `!0` (có ít nhất một cờ).
-- **Dsize:** So khớp `transport.payload_length` (hoặc `len(payload)` với gói TCP/UDP khi thiếu `payload_length`) theo `=`, `>`, `<`, `min<>max`. Gói không có lớp TCP/UDP (như ICMP) không lấy `len(b"")` làm `0`, nên sẽ không khớp nhầm `dsize:0`.
+| Bước | Điều kiện |
+| --- | --- |
+| 1. `header` | Giao thức, địa chỉ, cổng, chiều |
+| 2. `flow` | Chiều gói và trạng thái kết nối |
+| 3. `packet` | `flags`, `dsize` |
+| 4. `content` | Các chuỗi cần tìm |
 
-### Vùng tìm `content` và xử lý phủ định
+`established` đúng từ khi luồng chuyển sang `ESTABLISHED` và vẫn đúng khi kết nối đang đóng. Với UDP, điều kiện này luôn sai. Gói không thuộc luồng nào sẽ không khớp với rule có `flow`.
 
-Engine dựng tối đa hai buffer cho mỗi gói và yêu cầu toàn bộ các `content` của một rule phải thỏa trên **cùng một buffer**:
+`flags` chỉ áp dụng cho TCP. `flags:SA` yêu cầu đúng hai cờ này, `flags:+A` yêu cầu ít nhất có A, `flags:*FR` yêu cầu có F hoặc R, `flags:!R` yêu cầu không có R.
 
-| Buffer | Nội dung | Khi nào sử dụng |
-| --- | --- | --- |
-| `payload` | Byte payload thô sau header TCP/UDP (đã cắt theo `max_payload_bytes`) | Khi đọc từ PCAP hoặc bắt gói trực tiếp |
-| `application` | Văn bản dựng lại từ dữ liệu ứng dụng đã giải mã (HTTP: dòng đầu + header + body + bổ sung `uri_normalized`, `query`, `form` đã giải mã khi khác bản gốc; SMTP: lệnh/phản hồi hoặc header + body thư đã giải mã; DNS: tên miền + dữ liệu bản ghi; gói khác: `decoded.text`) | Khi event có dữ liệu ứng dụng (kể cả khi đọc từ `--events`) |
+`dsize` so với độ dài dữ liệu sau header TCP hoặc UDP. Gói không thuộc hai giao thức này không khớp với `dsize`.
 
-Một số quy tắc quan trọng khi tìm `content`:
+## Tìm chuỗi `content`
 
-- **Ngăn bypass qua `content:!"..."`:** Khi có nhiều buffer và rule chứa `content` phủ định (`content:!"..."`), chuỗi bị cấm xuất hiện ở bất kỳ buffer nào (raw hay đã giải mã) cũng làm rule không khớp (`NO_MATCH`).
-- **Tính cửa sổ tìm:** Hỗ trợ `offset`/`depth` (tuyệt đối từ đầu buffer) và `distance`/`within` (tương đối từ cuối `content` trước). Khi `offset`/`distance` âm đẩy mốc bắt đầu hoặc mốc kết thúc ra trước đầu buffer, phần cửa sổ không hợp lệ bị thu gọn về rỗng thay vì dịch chuyển sai.
-- **Quay lui tìm chuỗi:** Nếu `content` sau không thỏa, engine thử vị trí xuất hiện tiếp theo của `content` trước (khi phía sau có `content` dùng vị trí tương đối), đồng thời ghi nhớ trạng thái đã thất bại và mở rộng giới hạn bước theo độ dài buffer để không bỏ sót trên payload lặp dài.
+Mỗi gói có tối đa hai vùng dữ liệu để tìm:
 
-## Detection Event (`generator.py`)
+| Vùng | Nội dung |
+| --- | --- |
+| `payload` | Byte gốc sau header TCP hoặc UDP |
+| `application` | Văn bản dựng lại từ dữ liệu ứng dụng, gồm cả phần đã giải mã |
 
-Mỗi bản ghi sinh ra gồm `timestamp`, `packet_id`, `sid`, `rev`, `msg`, `priority`, `classtype`, `src_ip`, `src_port`, `dst_ip`, `dst_port`, `protocol`, `application_protocol`, `flow_id`, `match` (`reversed_direction`, `flow`, `flags`, `dsize`, `buffer`, `contents`), `rule_file` và `rule_line`. Kết quả được giữ tách riêng khỏi file event, chi tiết xem thêm ở [README chung](../../README.md#file-detection-event).
+Nhờ vùng thứ hai, rule tìm `../` vẫn phát hiện được request viết `..%2f`. Event đọc từ file không có byte gốc nên chỉ có vùng `application`.
 
-[Quay lại kiến trúc chung](../../README.md)
+Tất cả `content` của một rule phải được tìm thấy trong cùng một vùng. Với điều kiện phủ định `content:!"..."`, quy tắc chặt hơn: chuỗi bị cấm xuất hiện ở một trong hai vùng là rule không khớp. Nếu không, kẻ tấn công có thể dùng mã hóa để thay đổi kết quả của điều kiện này.
+
+Khi rule có nhiều `content` phụ thuộc vị trí của nhau, lần xuất hiện đầu tiên của một chuỗi có thể không phù hợp với chuỗi sau. Khi đó hệ thống quay lại thử lần xuất hiện tiếp theo. Số bước thử có giới hạn để dữ liệu lặp lại có chủ đích không làm chương trình chạy quá lâu.
+
+## Detection Event
+
+Bản ghi gồm thông tin của rule, của gói tin và của phần khớp. Danh sách trường có ở [trang chính](../../README.md#file-detection-event). Trường `match` cho biết vùng dữ liệu, vị trí từng chuỗi, và `reversed_direction` nếu rule `<>` khớp theo chiều ngược.
+
+[Về trang chính](../../README.md)
