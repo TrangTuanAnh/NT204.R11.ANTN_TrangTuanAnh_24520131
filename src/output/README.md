@@ -1,28 +1,18 @@
-# Output - Ghi dữ liệu JSON Lines và kiểm tra đường dẫn
+# Output
 
-Module Output chịu trách nhiệm ghi từng bản ghi dạng `dict` xuống file theo định dạng JSON Lines (mỗi dòng một JSON object độc lập) và kiểm tra an toàn đường dẫn đầu ra.
-
-Ở chế độ chạy đầy đủ có nạp rule, `main.py` mở đồng thời 3 writer: event (`--output`, mặc định `output/ids.jsonl`), flow (`--flow-output`, mặc định `output/flows.jsonl`) và Detection Event (`--detection-output`, mặc định `output/detections.jsonl`). Khi chạy `--parse-only` chỉ mở writer cho event.
-
-## Các file và cách dùng
-
-| File | Nội dung |
-| --- | --- |
-| `jsonl.py` | Lớp `JsonLinesWriter`: tạo thư mục cha nếu cần, mở file UTF-8 ở chế độ ghi nối tiếp (`append`), chuyển `dict` thành một dòng JSON và `flush()` ngay sau mỗi lần ghi |
-| `paths.py` | Hàm `same_file(first, second)`: kiểm tra hai đường dẫn có trỏ cùng một file (tính cả đường dẫn tương đối khác nhau và hard link) để `main.py` và `report.py` chặn ghi đè lên file đầu vào hoặc kho cảnh báo |
-| `__init__.py` | Xuất lại `JsonLinesWriter` |
+Module này ghi kết quả ra file JSON Lines, mỗi dòng một bản ghi JSON độc lập. Ba file event, luồng và Detection Event đều được ghi qua đây.
 
 ```python
 from src.output.jsonl import JsonLinesWriter
 
-event = {"packet_id": 1, "status": "unknown", "errors": []}
 with JsonLinesWriter("output/ids.jsonl") as writer:
-    writer.write(event)
+    writer.write({"packet_id": 1, "status": "unknown", "errors": []})
 ```
 
-## Lưu ý hoạt động
+`JsonLinesWriter` trong `jsonl.py` tự tạo thư mục nếu chưa có và ghi ngay xuống file sau mỗi bản ghi, nên dữ liệu đã xử lý không bị mất nếu chương trình dừng giữa chừng. File được mở ở chế độ ghi nối tiếp: chạy lại với cùng đường dẫn sẽ thêm vào cuối file cũ. Muốn có kết quả riêng cho từng lần chạy thì dùng tên file khác.
 
-- `JsonLinesWriter` mở file ở chế độ nối tiếp (`"a"`), nên chạy nhiều lần cùng một đường dẫn output sẽ ghi tiếp vào cuối file cũ.
-- Gọi `write()` ngoài khối `with` sẽ báo `RuntimeError`. Lỗi I/O khi mở hoặc ghi file được truyền ra cho `main.py` xử lý và trả mã thoát `1`.
+`same_file` trong `paths.py` kiểm tra hai đường dẫn có trỏ đến cùng một file hay không, kể cả khi viết khác nhau hoặc là hard link. `main.py` và `report.py` dùng hàm này để không ghi đè lên file đầu vào.
 
-[Quay lại kiến trúc chung](../../README.md)
+Gọi `write()` ngoài khối `with` gây `RuntimeError`. Lỗi khi mở hoặc ghi file được chuyển cho `main.py`, chương trình kết thúc với mã thoát 1.
+
+[Về trang chính](../../README.md)
