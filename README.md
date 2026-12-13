@@ -148,3 +148,13 @@ python -m pytest
 ```
 
 Bộ kiểm thử có 910 bài, chạy khoảng một phút và không cần card mạng. Chi tiết ở [TEST/README.md](TEST/README.md).
+
+## Khai báo sử dụng AI
+
+| Phần | Công cụ | Mục đích | Mã nguồn có AI hỗ trợ |
+| --- | --- | --- | --- |
+| Bài tập 1 | OpenAI Codex | Viết và rà soát mã nguồn, viết mô tả hàm và tài liệu | `main.py`, `src/capture/`, `src/parser/`, `src/output/jsonl.py` |
+| Bài tập 2 | OpenAI Codex | Thiết kế, viết và rà soát mã nguồn, viết kiểm thử và tài liệu | `main.py`, `src/config.py`, `src/pipeline.py`, `src/capture/`, `src/parser/packet.py`, `src/decoder/`, `src/preprocessor/`, `src/flow/`, `TEST/` |
+| Bài tập 3 | Claude Code (Sonnet 5.5) | Viết mã nguồn và kiểm thử, đối chiếu cú pháp rule với tài liệu Snort, tải và thống kê bộ rule cộng đồng | `src/rules/`, `src/detection/`, phần bổ sung trong `main.py`, `src/config.py`, `config/default.json`, `src/pipeline.py`, `src/flow/`; `TEST/BT3/`, `TEST/extra/mixed_traffic/` và các kiểm thử liên quan |
+| Bài tập 4 | Claude Code (Sonnet 5.5) | Thiết kế, viết mã nguồn và kiểm thử, viết tài liệu, sửa lỗi bắt gói với Scapy 2.8 | `src/alert/`, `src/report/`, `report.py`, `src/output/paths.py`, phần bổ sung trong `main.py`, `src/config.py`, `config/default.json`, `src/capture/live.py`; `TEST/BT4/`, `TEST/extra/alert_report_traffic/` và các kiểm thử liên quan |
+| Báo cáo và README | Claude Code (Opus 5.5) | Viết lại nội dung, dựng sơ đồ và file PDF | Không thay đổi mã nguồn |
