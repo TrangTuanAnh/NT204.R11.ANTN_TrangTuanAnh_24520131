@@ -1,23 +1,6 @@
-# Alert - Quản lý, lọc, gom nhóm và lưu cảnh báo
+# Alert
 
-Module Alert nhận các Detection Event từ [Detection](../detection/README.md) (khi chạy full pipeline) hoặc từ file JSON Lines qua `--detections`, sau đó kiểm tra, gán mức nghiêm trọng, lọc nhiễu, gom các lần khớp lặp lại và lưu bền vững vào kho để [Report](../report/README.md) truy vấn.
-
-```text
-Detection Event -> validation -> severity -> filtering -> aggregation -> repository
-```
-
-## Các file và cách gọi
-
-| File | Vai trò |
-| --- | --- |
-| `manager.py` | `AlertManager`: điều phối toàn bộ quy trình xử lý và ghi nhận thống kê `summary()` |
-| `validation.py` | `check_detection`: kiểm tra trường bắt buộc, chuẩn hóa kiểu/định dạng, cô lập dòng lỗi |
-| `severity.py` | `SeverityPolicy`: quy đổi `priority` hoặc `classtype` thành mức nghiêm trọng |
-| `filtering.py` | `AlertFilter`: lọc cảnh báo theo `sid`, IP/CIDR nguồn-đích, giao thức và `min_severity` |
-| `aggregation.py` | `Aggregator`: gom các cảnh báo trùng `(sid, src_ip, dst_ip)` trong cửa sổ thời gian |
-| `model.py` | `Alert`: cấu trúc Alert Object và kiểm tra tính nhất quán khi đọc từ JSON/DB |
-| `repository.py` | `SqliteAlertRepository`, `JsonLinesAlertRepository`, `AlertQuery`, `storage_for`, `open_repository` |
-| `output.py` | Định dạng cảnh báo một dòng gọn cho màn hình (`--show-alerts`) và `--alert-log` |
+Module này chuyển các Detection Event thành cảnh báo. Đầu vào đến trực tiếp từ [Detection](../detection/README.md), hoặc từ file đã lưu qua `--detections`. Mỗi bản ghi lần lượt được kiểm tra, xếp mức nghiêm trọng, lọc, gộp với các lần khớp tương tự rồi lưu vào kho.
 
 ```python
 from pathlib import Path
@@ -31,37 +14,51 @@ with open_repository("sqlite", Path("output/alerts.db")) as repository:
     manager.flush()
 ```
 
-## Kiểm tra và chuẩn hóa đầu vào (`validation.py`)
-
-| Nhóm trường | Quy tắc xử lý |
+| File | Công dụng |
 | --- | --- |
-| Bắt buộc: `timestamp`, `sid` (`>= 1`), `src_ip`, `dst_ip` | Thiếu hoặc sai một trong 4 trường này (hoặc dòng `malformed` từ file) -> từ chối (`rejected`) kèm lý do |
-| Cần thiết nhưng cho phép thiếu: `msg`, `protocol`, và `src_port`/`dst_port` khi là TCP/UDP | Nếu thiếu hoặc sai kiểu -> vẫn tạo cảnh báo với `status: "partial"` |
-| Tùy chọn: `priority`, `rev`, `classtype`, `application_protocol`, `flow_id` | Được phép `null`; nếu có giá trị nhưng sai kiểu -> bỏ giá trị sai và đánh dấu `partial` |
+| `manager.py` | Điều phối các bước và đếm số liệu của lần chạy |
+| `validation.py` | Kiểm tra Detection Event |
+| `severity.py` | Xác định mức nghiêm trọng |
+| `filtering.py` | Lọc theo cấu hình |
+| `aggregation.py` | Gộp các lần khớp tương tự |
+| `repository.py` | Lưu và truy vấn kho cảnh báo |
+| `model.py` | Cấu trúc của một cảnh báo |
+| `output.py` | Định dạng dòng in ra màn hình và file log |
 
-`timestamp` chấp nhận số giây Unix, chuỗi số hoặc chuỗi ISO 8601 (cả `Z` và `z`; thiếu múi giờ thì hiểu là UTC). `classtype` được chuẩn hóa về chữ thường, `protocol`/`application_protocol` về chữ hoa, IP về dạng chuẩn và số viết dạng chuỗi được đổi về số nguyên.
+## Kiểm tra đầu vào
 
-## Phân mức nghiêm trọng (`severity.py`)
+Một cảnh báo phải có `timestamp`, `sid`, `src_ip` và `dst_ip`. Bản ghi thiếu hoặc sai một trong bốn trường này bị từ chối, lý do được ghi vào `alert_summary.json`.
 
-1. Nếu Detection Event có `priority`, tra bảng `severity_by_priority` (mặc định: `1` -> `CRITICAL`, `2` -> `HIGH`, `3` -> `MEDIUM`, `4` -> `LOW`).
-2. Nếu không có `priority`, tra `classtype` (không phân biệt hoa/thường) trong bảng `classtype_priority` (38 classtype chuẩn từ Snort 3) để lấy priority mặc định rồi tra tiếp ở bước 1.
-3. Nếu không khớp cả hai bước trên, dùng `default_severity`.
+Nếu thiếu `msg`, giao thức hoặc cổng, cảnh báo vẫn được tạo nhưng có `status` là `partial`. Các trường như `priority` và `classtype` được phép vắng mặt; nếu có mà sai kiểu thì giá trị bị bỏ và cảnh báo cũng được đánh dấu `partial`.
 
-Mỗi cảnh báo lưu `severity_source` (`priority`, `classtype` hoặc `default`) để dễ truy vết.
+## Mức nghiêm trọng
 
-## Lọc và gom nhóm (`filtering.py`, `aggregation.py`)
+Hệ thống xác định mức theo thứ tự sau:
 
-- **Lọc (`AlertFilter`):** Loại bỏ (không lưu) các cảnh báo khớp `suppressed_sids`, `suppressed_src_ips`, `suppressed_dst_ips` (hỗ trợ cả IP lẻ và CIDR), `suppressed_protocols` (so cả tầng giao vận và ứng dụng) hoặc có mức thấp hơn `min_severity`. Thống kê đếm theo điều kiện đầu tiên vi phạm.
-- **Gom nhóm (`Aggregator`):** Khi `aggregation_enabled` bật, các cảnh báo cùng `(sid, src_ip, dst_ip)` được gộp nếu khoảng `max(last_seen) - min(first_seen)` sau khi gộp vẫn không vượt quá `aggregation_window` giây (làm tròn micro giây). Nhóm giữ mức nghiêm trọng cao nhất, giữ nguyên port/`flow_id` đầu tiên và bổ sung thêm các trường mô tả còn thiếu từ lần khớp sau.
+1. Nếu rule có `priority`, tra bảng `severity_by_priority`: 1 là `CRITICAL`, 2 là `HIGH`, 3 là `MEDIUM`, 4 là `LOW`.
+2. Nếu không, lấy priority mặc định của `classtype` trong bảng `classtype_priority` rồi tra như trên. Bảng này gồm 38 loại, lấy từ cấu hình mặc định của Snort 3.
+3. Nếu vẫn không xác định được, dùng `default_severity`.
 
-## Kho lưu trữ (`repository.py`)
+Trường `severity_source` ghi lại mức được lấy từ đâu.
 
-| Đặc điểm | SQLite (`sqlite`, mặc định) | JSON Lines (`jsonl`) |
+## Lọc
+
+Cảnh báo bị bỏ nếu thuộc `suppressed_sids`, `suppressed_src_ips`, `suppressed_dst_ips`, `suppressed_protocols` hoặc có mức thấp hơn `min_severity`. Danh sách địa chỉ nhận cả IP đơn và CIDR. Danh sách giao thức áp dụng cho cả TCP, UDP và giao thức ứng dụng như HTTP.
+
+## Gộp
+
+Các lần khớp có cùng `sid`, `src_ip` và `dst_ip` được gộp thành một cảnh báo nếu khoảng cách từ lần đầu đến lần cuối không vượt quá `aggregation_window` giây. Vượt quá thì một cảnh báo mới được tạo.
+
+Cảnh báo sau khi gộp lưu số lần khớp `count`, `first_seen`, `last_seen` và mức nghiêm trọng cao nhất trong nhóm. Cổng và `flow_id` lấy từ lần khớp đầu tiên. Việc gộp không nối tiếp sang lần chạy sau.
+
+## Kho cảnh báo
+
+| | SQLite (mặc định) | JSON Lines |
 | --- | --- | --- |
-| Lưu trữ | Bảng `alerts` có chỉ mục trên `first_seen`, `severity`, `sid`, `src_ip`, `dst_ip`; gom nhóm thì `UPDATE` tại chỗ | Ghi nối tiếp từng dòng JSON (hỗ trợ đọc file có UTF-8 BOM); bản ghi mới nhất của một `alert_id` nằm ở dòng cuối |
-| Kiểm tra toàn vẹn | Kiểm tra lỗi file không phải DB; `Alert.from_dict` kiểm tra `first_seen <= last_seen` và `reasons` là danh sách | Bỏ qua dòng hỏng/không hợp lệ kèm `warnings` |
+| Khi gộp thêm | Cập nhật bản ghi tại chỗ | Ghi thêm một dòng; dòng cuối của mỗi `alert_id` là bản mới nhất |
+| Khi có dữ liệu hỏng | Báo lỗi nếu file không phải cơ sở dữ liệu | Bỏ qua dòng hỏng và cảnh báo |
+| Phù hợp khi | Kho lớn, cần truy vấn nhanh | Cần đọc trực tiếp bằng trình soạn thảo |
 
-- `storage_for` tự suy đoán loại kho từ đuôi của đường dẫn truyền vào (hoặc `alert_storage_path` trong config); nếu chỉ định `--storage-type` khác với đuôi của `alert_storage_path` mặc định trong config thì chuyển sang đường dẫn mặc định tương ứng của loại kho đó.
-- `main.py` mở kho cảnh báo trước khi mở `--alert-log` để tránh rò rỉ hoặc tạo file log rỗng khi kho cảnh báo bị hỏng.
+Loại kho được suy ra từ đuôi file truyền qua `--alert-store`, nếu không có thì lấy theo `alert_storage_type` trong cấu hình.
 
-[Quay lại kiến trúc chung](../../README.md)
+[Về trang chính](../../README.md)
